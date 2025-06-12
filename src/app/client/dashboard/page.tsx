@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -9,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Leaf, AlertTriangle, ShieldCheck, PlusCircle, ListTree, Settings } from 'lucide-react';
 import Image from 'next/image';
+import { useMemo } from 'react'; // Added useMemo
 
 export default function ClientDashboardPage() {
   const { user, loading } = useAuth();
@@ -22,32 +24,41 @@ export default function ClientDashboardPage() {
     return <div className="text-center py-10">Please log in to view your dashboard.</div>;
   }
 
-  const userTrees = mockTrees.filter(tree => tree.userId === user.id);
+  const userTrees = useMemo(() => {
+    if (!user) return [];
+    return mockTrees.filter(tree => tree.userId === user.id);
+  }, [user]);
+  
   const totalTrees = userTrees.length;
-  const healthyTrees = userTrees.filter(tree => tree.healthStatus === 'Healthy').length;
-  const attentionTrees = userTrees.filter(tree => tree.healthStatus === 'Requires Attention').length;
-  const diseasedTrees = userTrees.filter(tree => tree.healthStatus === 'Diseased').length;
 
-  const healthData = [
+  const healthyTrees = useMemo(() => userTrees.filter(tree => tree.healthStatus === 'Healthy').length, [userTrees]);
+  const attentionTrees = useMemo(() => userTrees.filter(tree => tree.healthStatus === 'Requires Attention').length, [userTrees]);
+  const diseasedTrees = useMemo(() => userTrees.filter(tree => tree.healthStatus === 'Diseased').length, [userTrees]);
+
+  const healthData = useMemo(() => [
     { name: 'Healthy', count: healthyTrees, fill: 'hsl(var(--chart-1))' },
     { name: 'Needs Attention', count: attentionTrees, fill: 'hsl(var(--chart-4))' },
     { name: 'Diseased', count: diseasedTrees, fill: 'hsl(var(--chart-5))' },
-  ];
+  ], [healthyTrees, attentionTrees, diseasedTrees]);
 
-  const speciesCounts: { [key: string]: number } = userTrees.reduce((acc, tree) => {
-    const speciesInfo = mockSpecies.find(s => s.scientificName === tree.species);
-    const speciesName = speciesInfo ? speciesInfo.commonName : tree.species;
-    acc[speciesName] = (acc[speciesName] || 0) + 1;
-    return acc;
-  }, {} as { [key: string]: number });
+  const speciesData = useMemo(() => {
+    const speciesCounts = userTrees.reduce((acc, tree) => {
+      const speciesInfo = mockSpecies.find(s => s.scientificName === tree.species);
+      const speciesName = speciesInfo ? speciesInfo.commonName : tree.species;
+      acc[speciesName] = (acc[speciesName] || 0) + 1;
+      return acc;
+    }, {} as { [key: string]: number });
 
-  const speciesData = Object.entries(speciesCounts).map(([name, count], index) => ({
-    name,
-    count,
-    fill: `hsl(var(--chart-${(index % 5) + 1}))`
-  }));
+    return Object.entries(speciesCounts).map(([name, count], index) => ({
+      name,
+      count,
+      fill: `hsl(var(--chart-${(index % 5) + 1}))`
+    }));
+  }, [userTrees]);
 
-  const recentTrees = [...userTrees].sort((a,b) => new Date(b.lastCheckedAt || 0).getTime() - new Date(a.lastCheckedAt || 0).getTime()).slice(0,3);
+  const recentTrees = useMemo(() => 
+    [...userTrees].sort((a,b) => new Date(b.lastCheckedAt || 0).getTime() - new Date(a.lastCheckedAt || 0).getTime()).slice(0,3)
+  , [userTrees]);
 
 
   return (
@@ -105,10 +116,14 @@ export default function ClientDashboardPage() {
               <BarChart data={speciesData} layout="vertical" margin={{ right: 30 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis type="number" />
-                <YAxis type="category" dataKey="name" width={100} />
+                <YAxis type="category" dataKey="name" width={100} interval={0} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="count" name="Number of Trees" />
+                <Bar dataKey="count" name="Number of Trees">
+                  {speciesData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
             ) : <p className="text-muted-foreground text-center pt-10">No trees tracked yet. Add a tree to see species data.</p>}
@@ -185,3 +200,5 @@ function StatCard({ icon, title, value }: StatCardProps) {
     </Card>
   );
 }
+
+    

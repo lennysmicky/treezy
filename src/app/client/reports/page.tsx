@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -7,14 +8,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { mockTrees, mockSpecies } from '@/lib/mockData';
 import { Download, CalendarDays, Leaf, Activity } from 'lucide-react';
-import { DatePickerWithRange } from '@/components/ui/date-picker-with-range'; // Assuming this component exists or will be created
-import { useState } from 'react';
+// import { DatePickerWithRange } from '@/components/ui/date-picker-with-range'; // Assuming this component exists or will be created
+import { useState, useEffect, useMemo } from 'react';
 import type { DateRange } from "react-day-picker"
+import { Input } from '@/components/ui/input'; // Added missing Input import
 
 
 // Helper to create a basic date picker if not using shadcn's advanced one
 const BasicDatePicker: React.FC<{ date: Date | undefined, onDateChange: (date: Date | undefined) => void, placeholder: string}> = ({date, onDateChange, placeholder}) => {
-    return <Input type="date" value={date ? date.toISOString().split('T')[0] : ''} onChange={(e) => onDateChange(e.target.value ? new Date(e.target.value) : undefined)} placeholder={placeholder} />;
+    const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+      if (value) {
+          const newDate = new Date(value);
+          if (!isNaN(newDate.getTime())) {
+              onDateChange(newDate);
+          } else {
+              onDateChange(undefined);
+          }
+      } else {
+          onDateChange(undefined);
+      }
+    };
+    return <Input type="date" value={date ? date.toISOString().split('T')[0] : ''} onChange={handleDateChange} placeholder={placeholder} />;
 }
 
 export default function ClientReportsPage() {
@@ -34,41 +49,49 @@ export default function ClientReportsPage() {
     );
   }
 
-  const userTrees = mockTrees.filter(tree => tree.userId === user.id);
+  const userTrees = useMemo(() => {
+    if (!user) return [];
+    return mockTrees.filter(tree => tree.userId === user.id);
+  }, [user]);
 
   // Filter trees by date range if selected
-  const filteredTrees = dateRange?.from && dateRange?.to 
-    ? userTrees.filter(tree => {
+  const filteredTrees = useMemo(() => {
+    if (!dateRange?.from || !dateRange?.to) return userTrees;
+    return userTrees.filter(tree => {
         const plantedAt = tree.plantedAt ? new Date(tree.plantedAt) : null;
         return plantedAt && plantedAt >= dateRange.from! && plantedAt <= dateRange.to!;
-      })
-    : userTrees;
+      });
+  }, [userTrees, dateRange]);
 
 
-  const healthData = filteredTrees.reduce((acc, tree) => {
-    const status = tree.healthStatus || 'Unknown';
-    acc[status] = (acc[status] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  const healthChartData = useMemo(() => {
+    const healthData = filteredTrees.reduce((acc, tree) => {
+      const status = tree.healthStatus || 'Unknown';
+      acc[status] = (acc[status] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
 
-  const healthChartData = Object.entries(healthData).map(([name, count], index) => ({
-    name,
-    count,
-    fill: `hsl(var(--chart-${(index % 5) + 1}))`
-  }));
+    return Object.entries(healthData).map(([name, count], index) => ({
+      name,
+      count,
+      fill: `hsl(var(--chart-${(index % 5) + 1}))`
+    }));
+  }, [filteredTrees]);
   
-  const speciesCounts = filteredTrees.reduce((acc, tree) => {
-    const speciesInfo = mockSpecies.find(s => s.scientificName === tree.species);
-    const speciesName = speciesInfo ? speciesInfo.commonName : tree.species;
-    acc[speciesName] = (acc[speciesName] || 0) + 1;
-    return acc;
-  }, {} as { [key: string]: number });
+  const speciesChartData = useMemo(() => {
+    const speciesCounts = filteredTrees.reduce((acc, tree) => {
+      const speciesInfo = mockSpecies.find(s => s.scientificName === tree.species);
+      const speciesName = speciesInfo ? speciesInfo.commonName : tree.species;
+      acc[speciesName] = (acc[speciesName] || 0) + 1;
+      return acc;
+    }, {} as { [key: string]: number });
 
-  const speciesChartData = Object.entries(speciesCounts).map(([name, count], index) => ({
-    name,
-    count,
-    fill: `hsl(var(--chart-${(index % 5) + 1}))`
-  }));
+    return Object.entries(speciesCounts).map(([name, count], index) => ({
+      name,
+      count,
+      fill: `hsl(var(--chart-${(index % 5) + 1}))` // Ensure fill matches chart logic
+    }));
+  }, [filteredTrees]);
 
 
   return (
@@ -114,9 +137,14 @@ export default function ClientReportsPage() {
               <BarChart data={speciesChartData} layout="vertical" margin={{ right: 30 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis type="number" />
-                <YAxis type="category" dataKey="name" width={120} />
+                <YAxis type="category" dataKey="name" width={120} interval={0} />
                 <Tooltip />
-                <Bar dataKey="count" name="Number of Trees" />
+                <Legend />
+                <Bar dataKey="count" name="Number of Trees">
+                 {speciesChartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </ReportChartCard>
@@ -167,8 +195,11 @@ const ReportChartCard: React.FC<ReportChartCardProps> = ({ title, icon, children
   </Card>
 );
 
-// Dummy DatePickerWithRange component for now
-const DatePickerWithRange: React.FC<{onDateChange:(range: DateRange | undefined) => void}> = ({onDateChange}) => {
+// Dummy DatePickerWithRange component for now (already in file, just for context)
+// const DatePickerWithRange: React.FC<{onDateChange:(range: DateRange | undefined) => void}> = ({onDateChange}) => {
+// ... (rest of the component is the same)
+// };
+const DatePickerWithRangeComponent: React.FC<{onDateChange:(range: DateRange | undefined) => void}> = ({onDateChange}) => {
     const [from, setFrom] = useState<Date>();
     const [to, setTo] = useState<Date>();
 
@@ -179,9 +210,11 @@ const DatePickerWithRange: React.FC<{onDateChange:(range: DateRange | undefined)
     return (
         <div className="flex gap-2 items-center">
              <CalendarDays className="h-5 w-5 text-muted-foreground"/>
-             <Input type="date" onChange={(e) => setFrom(new Date(e.target.value))} className="w-auto" placeholder="Start date"/>
+             <Input type="date" onChange={(e) => { const d = new Date(e.target.value); if(!isNaN(d.getTime())) setFrom(d); else setFrom(undefined); }} className="w-auto" placeholder="Start date"/>
              <span>-</span>
-             <Input type="date" onChange={(e) => setTo(new Date(e.target.value))} className="w-auto" placeholder="End date"/>
+             <Input type="date" onChange={(e) => { const d = new Date(e.target.value); if(!isNaN(d.getTime())) setTo(d); else setTo(undefined); }} className="w-auto" placeholder="End date"/>
         </div>
     );
 };
+
+    
