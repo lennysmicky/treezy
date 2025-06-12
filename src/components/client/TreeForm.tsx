@@ -4,7 +4,8 @@ import type { FC } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import type { Tree, Species, HealthStatus, Location as TreeLocation } from '@/types/plant';
+import type { Tree, Species, Location as TreeLocation } from '@/types/plant';
+import { HealthStatus } from '@/types/plant'; // Added import for HealthStatus
 import { mockSpecies } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import MapComponent from '@/components/common/MapComponent'; // Placeholder for map location picker
+import MapComponent from '@/components/common/MapComponent';
 import { useEffect, useState } from 'react';
 
 const treeFormSchema = z.object({
