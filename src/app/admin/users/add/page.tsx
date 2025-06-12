@@ -29,6 +29,7 @@ const translations = {
     saveButton: "Save User",
     userAddedSuccessTitle: "User Added (Simulated)",
     userAddedSuccessDescription: (email: string, role: string) => `User with email ${email} and role ${role} would be created.`,
+    backButtonSrText: "Back to Users", // Added
   },
   fr: {
     pageTitle: "Ajouter un Nouvel Utilisateur",
@@ -46,6 +47,7 @@ const translations = {
     saveButton: "Enregistrer l'Utilisateur",
     userAddedSuccessTitle: "Utilisateur Ajouté (Simulation)",
     userAddedSuccessDescription: (email: string, role: string) => `L'utilisateur avec l'email ${email} et le rôle ${role} serait créé.`,
+    backButtonSrText: "Retour aux Utilisateurs", // Added
   }
 };
 
@@ -88,7 +90,7 @@ export default function AdminAddUserPage() {
         <Button variant="outline" size="icon" asChild>
           <Link href="/admin/users">
             <ArrowLeft className="h-4 w-4" />
-            <span className="sr-only">Back to Users</span>
+            <span className="sr-only">{t('backButtonSrText')}</span>
           </Link>
         </Button>
         <h1 className="text-2xl font-bold font-headline">{t('pageTitle')}</h1>
