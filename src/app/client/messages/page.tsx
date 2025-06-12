@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Send, User, Shield } from 'lucide-react';
@@ -63,8 +63,6 @@ export default function ClientMessagesPage() {
     }
   }, [user]);
   
-  // Effect to listen for changes in mockUserMessages and update local state
-  // This is a workaround for mock data. In a real app, data fetching/subscriptions would handle this.
   useEffect(() => {
     const interval = setInterval(() => {
       if (user) {
@@ -74,7 +72,7 @@ export default function ClientMessagesPage() {
           setMessages(currentMockMessages);
         }
       }
-    }, 1000); // Check every second
+    }, 1000);
     return () => clearInterval(interval);
   }, [user, messages]);
 
@@ -100,11 +98,11 @@ export default function ClientMessagesPage() {
     };
 
     try {
-      mockUserMessages.push(messageToSend); // Add to mock data store
+      mockUserMessages.push(messageToSend);
       setMessages(prev => [...prev, messageToSend].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
       setNewMessage('');
       toast({ title: t('messageSentToast') });
-      forceRender(c => c + 1); // Force re-render of components using mockUserMessages
+      forceRender(c => c + 1); 
     } catch (error) {
       toast({ title: t('messageSentErrorToast'), variant: 'destructive' });
       console.error("Error sending message:", error);
@@ -128,13 +126,13 @@ export default function ClientMessagesPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <Card className="shadow-xl">
+      <Card className="shadow-xl flex flex-col h-[calc(100vh-220px)] md:h-[calc(100vh-250px)]">
         <CardHeader>
           <CardTitle className="font-headline text-2xl">{t('title')}</CardTitle>
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <ScrollArea className="h-[400px] border rounded-md p-4 bg-muted/30" ref={scrollAreaRef}>
+        <CardContent className="flex-grow p-0 overflow-hidden">
+          <ScrollArea className="h-full p-4" ref={scrollAreaRef}>
             {messages.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">{t('noMessages')}</p>
             ) : (
@@ -173,13 +171,15 @@ export default function ClientMessagesPage() {
               ))
             )}
           </ScrollArea>
-          <div className="flex gap-2 items-center pt-2">
+        </CardContent>
+        <CardFooter className="p-3 border-t bg-background">
+          <div className="flex gap-2 items-center w-full">
             <Textarea
               placeholder={t('sendMessagePlaceholder')}
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               rows={2}
-              className="flex-grow"
+              className="flex-grow bg-white dark:bg-input"
               onKeyPress={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -187,11 +187,11 @@ export default function ClientMessagesPage() {
                 }
               }}
             />
-            <Button onClick={handleSendMessage} disabled={!newMessage.trim()} className="self-stretch px-4">
+            <Button onClick={handleSendMessage} disabled={!newMessage.trim()} className="self-stretch px-4 bg-primary hover:bg-primary/90 text-primary-foreground">
               <Send size={18} /> <span className="sr-only">{t('sendButton')}</span>
             </Button>
           </div>
-        </CardContent>
+        </CardFooter>
       </Card>
     </div>
   );
