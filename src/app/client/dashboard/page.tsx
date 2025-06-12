@@ -10,20 +10,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Leaf, AlertTriangle, ShieldCheck, PlusCircle, ListTree, Settings } from 'lucide-react';
 import Image from 'next/image';
-import { useMemo } from 'react'; // Added useMemo
+import { useMemo } from 'react';
 
 export default function ClientDashboardPage() {
   const { user, loading } = useAuth();
 
-  if (loading) {
-    return <div className="text-center py-10">Loading dashboard...</div>;
-  }
-
-  if (!user) {
-    // This should ideally be handled by a layout or middleware redirecting to login
-    return <div className="text-center py-10">Please log in to view your dashboard.</div>;
-  }
-
+  // Call all useMemo hooks unconditionally before any conditional returns.
+  // The logic within useMemo callbacks will handle cases where `user` might be null.
   const userTrees = useMemo(() => {
     if (!user) return [];
     return mockTrees.filter(tree => tree.userId === user.id);
@@ -60,7 +53,17 @@ export default function ClientDashboardPage() {
     [...userTrees].sort((a,b) => new Date(b.lastCheckedAt || 0).getTime() - new Date(a.lastCheckedAt || 0).getTime()).slice(0,3)
   , [userTrees]);
 
+  // Conditional rendering based on loading state or user existence
+  if (loading) {
+    return <div className="text-center py-10">Loading dashboard...</div>;
+  }
 
+  if (!user) {
+    // This should ideally be handled by a layout or middleware redirecting to login
+    return <div className="text-center py-10">Please log in to view your dashboard.</div>;
+  }
+
+  // Render the main dashboard content if not loading and user exists
   return (
     <div className="space-y-8">
       <section className="flex flex-col md:flex-row justify-between items-center gap-4 p-6 bg-card rounded-lg shadow">
@@ -200,5 +203,3 @@ function StatCard({ icon, title, value }: StatCardProps) {
     </Card>
   );
 }
-
-    
