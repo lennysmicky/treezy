@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from '@/hooks/useAuth';
 import type { User } from '@/types/user';
 import { TreePine } from 'lucide-react';
+import { initialMockAdminUsersData } from '@/lib/mockData'; // Import user data with status
 
 const translations = {
   en: {
@@ -23,7 +24,8 @@ const translations = {
     loginButton: "Login",
     noAccountPrompt: "Don't have an account?",
     signUpLink: "Sign up",
-    errorMessage: "Invalid email or password."
+    errorMessage: "Invalid email or password.",
+    accountSuspendedError: "Your account is currently suspended. Please contact administration.",
   },
   fr: {
     title: "Connexion à My Tree",
@@ -36,7 +38,8 @@ const translations = {
     loginButton: "Se connecter",
     noAccountPrompt: "Vous n'avez pas de compte ?",
     signUpLink: "S'inscrire",
-    errorMessage: "Email ou mot de passe invalide."
+    errorMessage: "Identifiants invalides.",
+    accountSuspendedError: "Votre compte est actuellement suspendu. Veuillez contacter l'administration.",
   }
 };
 
@@ -54,14 +57,34 @@ export default function LoginPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (email === 'user@example.com' && password === 'password') {
-      const mockUser: User = { id: '1', email, name: 'Test User', isAdmin: false };
-      login(mockUser);
-    } else if (email === 'admin@example.com' && password === 'password') {
-      const mockAdminUser: User = { id: '2', email, name: 'Admin User', isAdmin: true };
-      login(mockAdminUser);
-    }
-    else {
+
+    // Mock users for login (simplified)
+    const mockUserCredentials = [
+      { email: 'user@example.com', password: 'password', isAdmin: false, id: 'user@example.com', name: 'Test User' },
+      { email: 'admin@example.com', password: 'password', isAdmin: true, id: 'admin@example.com', name: 'Admin User' },
+      { email: 'charlie@example.com', password: 'password', isAdmin: false, id: '3', name: 'Charlie Brown'} // For testing suspended account
+    ];
+
+    const foundUserCredential = mockUserCredentials.find(u => u.email === email && u.password === password);
+
+    if (foundUserCredential) {
+      // Check status from initialMockAdminUsersData
+      const userWithStatus = initialMockAdminUsersData.find(u => u.email === email);
+
+      if (userWithStatus && userWithStatus.status === 'Suspended') {
+        setError(t('accountSuspendedError'));
+        return; 
+      }
+      
+      const userToLogin: User = { 
+        id: foundUserCredential.id, 
+        email: foundUserCredential.email, 
+        name: foundUserCredential.name, 
+        isAdmin: foundUserCredential.isAdmin 
+      };
+      login(userToLogin);
+
+    } else {
       setError(t('errorMessage'));
     }
   };
@@ -106,7 +129,7 @@ export default function LoginPage() {
                 required
               />
             </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && <p className="text-sm text-destructive text-center">{error}</p>}
             <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
               {t('loginButton')}
             </Button>

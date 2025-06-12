@@ -1,4 +1,18 @@
 import type { Tree, Species, HealthStatus, TreeNote, TreeImage } from '@/types/plant';
+import type { User as AdminUserType } from '@/types/user'; // Renamed to avoid conflict
+
+export interface AdminUserForMock extends AdminUserType {
+  status: 'Active' | 'Suspended';
+  joined: string;
+}
+
+export const initialMockAdminUsersData: AdminUserForMock[] = [
+  { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15' },
+  { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User', status: 'Active', joined: '2023-02-20' },
+  { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin', status: 'Active', joined: '2023-03-10' },
+  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User', status: 'Suspended', joined: '2023-04-05' },
+];
+
 
 export const mockSpecies: Species[] = [
   {
@@ -123,4 +137,3 @@ mockTrees.forEach(tree => {
     });
   }
 });
-

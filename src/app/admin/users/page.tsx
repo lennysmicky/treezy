@@ -9,23 +9,18 @@ import { Search, UserPlus, Edit, Trash2, ArrowLeft, UserX, UserCheck } from 'luc
 import { useAuth } from '@/hooks/useAuth';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-
-const initialMockAdminUsersData = [
-  { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User' as 'User' | 'Admin', status: 'Active' as UserStatus, joined: '2023-01-15' },
-  { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User' as 'User' | 'Admin', status: 'Active' as UserStatus, joined: '2023-02-20' },
-  { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin' as 'User' | 'Admin', status: 'Active' as UserStatus, joined: '2023-03-10' },
-  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User' as 'User' | 'Admin', status: 'Suspended' as UserStatus, joined: '2023-04-05' },
-];
+import { initialMockAdminUsersData, type AdminUserForMock } from '@/lib/mockData'; // Import from mockData
 
 type UserStatus = 'Active' | 'Suspended';
-interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  role: 'User' | 'Admin';
-  status: UserStatus;
-  joined: string;
-}
+// Use AdminUserForMock which includes status and role types
+// interface AdminUser {
+//   id: string;
+//   name: string;
+//   email: string;
+//   role: 'User' | 'Admin';
+//   status: UserStatus;
+//   joined: string;
+// }
 
 
 const translations = {
@@ -40,7 +35,7 @@ const translations = {
     headerJoinedDate: "Joined Date",
     headerActions: "Actions",
     roleUser: "User",
-    roleAdmin: "Administrator", // Corrected
+    roleAdmin: "Administrator", 
     statusActive: "Active",
     statusSuspended: "Suspended",
     editUserTitle: "Edit User",
@@ -63,7 +58,7 @@ const translations = {
     headerJoinedDate: "Date d'Inscription",
     headerActions: "Actions",
     roleUser: "Utilisateur",
-    roleAdmin: "Administrateur", // Corrected
+    roleAdmin: "Administrateur", 
     statusActive: "Actif",
     statusSuspended: "Suspendu",
     editUserTitle: "Modifier l'Utilisateur",
@@ -82,9 +77,9 @@ export default function AdminUsersPage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   // Initialize usersData with the mock data
-  const [usersData, setUsersData] = useState<AdminUser[]>(initialMockAdminUsersData);
+  const [usersData, setUsersData] = useState<AdminUserForMock[]>(initialMockAdminUsersData);
   // Initialize filteredUsers with the initial usersData or empty array if search term is present
-  const [filteredUsers, setFilteredUsers] = useState<AdminUser[]>(initialMockAdminUsersData);
+  const [filteredUsers, setFilteredUsers] = useState<AdminUserForMock[]>(initialMockAdminUsersData);
 
 
   const t = (key: keyof typeof translations.en) => {
@@ -109,6 +104,11 @@ export default function AdminUsersPage() {
         user.id === userId ? { ...user, status: newStatus } : user
       )
     );
+     // Also update initialMockAdminUsersData to reflect changes across sessions (for demo purposes)
+    const userIndexInMock = initialMockAdminUsersData.findIndex(u => u.id === userId);
+    if (userIndexInMock !== -1) {
+        initialMockAdminUsersData[userIndexInMock].status = newStatus;
+    }
   };
 
   const handleSuspendUser = (userId: string) => {
