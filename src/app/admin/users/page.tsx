@@ -7,8 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Search, UserPlus, Edit, Trash2, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useState, useEffect } from 'react'; // Added useState and useEffect
 
-const mockAdminUsers = [
+const mockAdminUsersData = [ // Renamed to avoid conflict if we introduce a state var 'mockAdminUsers'
   { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15' },
   { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User', status: 'Active', joined: '2023-02-20' },
   { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin', status: 'Active', joined: '2023-03-10' },
@@ -18,7 +19,7 @@ const mockAdminUsers = [
 const translations = {
   en: {
     pageTitle: "User Management",
-    searchPlaceholder: "Search users...",
+    searchPlaceholder: "Search users by name or email...",
     addUserButton: "Add User",
     headerName: "Name",
     headerEmail: "Email",
@@ -33,10 +34,11 @@ const translations = {
     editUserTitle: "Edit User",
     deleteUserTitle: "Delete User",
     backToAdminDashboard: "Back to Admin Dashboard",
+    noUsersFound: "No users match your search.",
   },
   fr: {
     pageTitle: "Gestion des Utilisateurs",
-    searchPlaceholder: "Rechercher des utilisateurs...",
+    searchPlaceholder: "Rechercher des utilisateurs par nom ou email...",
     addUserButton: "Ajouter un Utilisateur",
     headerName: "Nom",
     headerEmail: "Email",
@@ -51,15 +53,30 @@ const translations = {
     editUserTitle: "Modifier l'Utilisateur",
     deleteUserTitle: "Supprimer l'Utilisateur",
     backToAdminDashboard: "Retour au Tableau de Bord Admin",
+    noUsersFound: "Aucun utilisateur ne correspond à votre recherche.",
   }
 };
 
 export default function AdminUsersPage() {
   const { language } = useAuth();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filteredUsers, setFilteredUsers] = useState(mockAdminUsersData);
+
   const t = (key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
   };
+
+  useEffect(() => {
+    const lowercasedFilter = searchTerm.toLowerCase();
+    const newFilteredUsers = mockAdminUsersData.filter(user => {
+      return (
+        user.name.toLowerCase().includes(lowercasedFilter) ||
+        user.email.toLowerCase().includes(lowercasedFilter)
+      );
+    });
+    setFilteredUsers(newFilteredUsers);
+  }, [searchTerm]);
 
   return (
     <div className="space-y-6">
@@ -76,7 +93,13 @@ export default function AdminUsersPage() {
         <div className="flex gap-2 items-center w-full md:w-auto">
           <div className="relative flex-grow md:flex-grow-0">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input type="search" placeholder={t('searchPlaceholder')} className="pl-8 w-full md:w-[250px]" />
+            <Input 
+              type="search" 
+              placeholder={t('searchPlaceholder')} 
+              className="pl-8 w-full md:w-[250px]" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
           <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
             <Link href="/admin/users/add">
@@ -99,35 +122,41 @@ export default function AdminUsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockAdminUsers.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>
-                  <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}
-                         className={user.role === 'Admin' ? 'bg-primary text-primary-foreground' : ''}>
-                    {user.role === 'Admin' ? t('roleAdmin') : t('roleUser')}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={user.status === 'Active' ? 'outline' : 'destructive'}
-                         className={user.status === 'Active' ? 'border-green-500 text-green-600' : ''}>
-                     {user.status === 'Active' ? t('statusActive') : t('statusSuspended')}
-                  </Badge>
-                </TableCell>
-                <TableCell>{user.joined}</TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Button variant="ghost" size="icon" asChild title={t('editUserTitle')}>
-                    <Link href={`/admin/users/${user.id}`}>
-                      <Edit className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" title={t('deleteUserTitle')}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </TableCell>
+            {filteredUsers.length > 0 ? (
+              filteredUsers.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell className="font-medium">{user.name}</TableCell>
+                  <TableCell>{user.email}</TableCell>
+                  <TableCell>
+                    <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}
+                           className={user.role === 'Admin' ? 'bg-primary text-primary-foreground' : ''}>
+                      {user.role === 'Admin' ? t('roleAdmin') : t('roleUser')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={user.status === 'Active' ? 'outline' : 'destructive'}
+                           className={user.status === 'Active' ? 'border-green-500 text-green-600' : ''}>
+                       {user.status === 'Active' ? t('statusActive') : t('statusSuspended')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{user.joined}</TableCell>
+                  <TableCell className="text-right space-x-2">
+                    <Button variant="ghost" size="icon" asChild title={t('editUserTitle')}>
+                      <Link href={`/admin/users/${user.id}`}>
+                        <Edit className="h-4 w-4" />
+                      </Link>
+                    </Button>
+                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" title={t('deleteUserTitle')}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center text-muted-foreground">{t('noUsersFound')}</TableCell>
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
       </div>
