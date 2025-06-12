@@ -59,9 +59,8 @@ const Header: FC = () => {
       <>
         {!user && 
             pathname !== '/' && 
-            pathname !== '/auth/login' && 
             pathname !== '/auth/forgot-password' && 
-            pathname !== '/auth/register' && (
+            (
           <Button variant="ghost" asChild>
             <Link href="/" className="flex items-center space-x-1">
               <Home size={18} /> <span className="ml-1 hidden sm:inline">{t('home')}</span>
