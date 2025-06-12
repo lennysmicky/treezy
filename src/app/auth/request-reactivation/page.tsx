@@ -70,7 +70,6 @@ export default function RequestReactivationPage() {
       return;
     }
 
-    // Simulate sending request by adding to mockData
     const newRequest: ReactivationRequest = {
       id: Date.now().toString(),
       email,
@@ -79,15 +78,15 @@ export default function RequestReactivationPage() {
       status: 'pending',
     };
     mockReactivationRequests.push(newRequest);
-    console.log("Reactivation Request added to mockData:", newRequest);
-    console.log("Current mockReactivationRequests:", mockReactivationRequests);
+    // Log for debugging
+    console.log("[RequestReactivationPage] Reactivation Request added to mockData:", JSON.stringify(newRequest));
+    console.log("[RequestReactivationPage] Current mockReactivationRequests:", JSON.stringify(mockReactivationRequests));
 
 
     toast({
       title: t('requestSentTitle'),
       description: t('requestSentDescription'),
     });
-    // Redirect to login page after a short delay to allow toast to be seen
     setTimeout(() => {
       router.push('/auth/login');
     }, 2000);

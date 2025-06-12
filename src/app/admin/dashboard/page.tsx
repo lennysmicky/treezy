@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Users, TreePine, ListChecks, BarChart3, MailWarning } from 'lucide-react';
-import { mockReactivationRequests } from '@/lib/mockData'; // Import mock data
-import { useMemo } from 'react'; // Import useMemo
+import { mockReactivationRequests } from '@/lib/mockData'; 
+import { useMemo } from 'react'; 
 
 const translations = {
   en: {
@@ -78,14 +78,14 @@ export default function AdminDashboardPage() {
     return translationValue || key.toString();
   };
   
-  // Calculate pending reactivations
-  const pendingReactivationCount = useMemo(() => {
-    // Ensure mockReactivationRequests is an array before filtering
-    if (Array.isArray(mockReactivationRequests)) {
-      return mockReactivationRequests.filter(req => req.status === 'pending').length;
-    }
-    return 0; // Default to 0 if it's not an array for some reason
-  }, []); // mockReactivationRequests might change if we simulate updates elsewhere
+  // Calculate pending reactivations directly for freshness in prototype
+  let pendingReactivationCount = 0;
+  if (Array.isArray(mockReactivationRequests)) {
+    pendingReactivationCount = mockReactivationRequests.filter(req => req.status === 'pending').length;
+  }
+  console.log('[AdminDashboardPage] mockReactivationRequests:', mockReactivationRequests);
+  console.log('[AdminDashboardPage] pendingReactivationCount:', pendingReactivationCount);
+
 
   if (loading) return <p>{t('loading')}</p>;
   if (!user || !user.isAdmin) {
@@ -112,7 +112,7 @@ export default function AdminDashboardPage() {
       <h1 className="text-3xl font-bold font-headline">{t('adminDashboardTitle')}</h1>
       <p className="text-muted-foreground">{t('overviewSubtitle')}</p>
       
-      <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-6"> {/* Adjusted for 5 stats */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-6">
         {stats.map(stat => (
           <Card key={stat.title} className="shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

@@ -53,16 +53,18 @@ const translations = {
 export default function AdminReactivationRequestsPage() {
   const { language } = useAuth();
   const { toast } = useToast();
-  // Use a state variable to manage requests for dynamic updates
-  const [requests, setRequests] = useState<ReactivationRequest[]>(mockReactivationRequests);
+  
+  // Log to see what mockReactivationRequests contains when the page renders
+  console.log('[AdminReactivationRequestsPage] Rendering. Initial mockReactivationRequests:', JSON.stringify(mockReactivationRequests));
 
-  // Update local state if mockReactivationRequests changes (e.g. after a new request submission)
-  // This is a simple way to keep it in sync for the demo.
-  // In a real app, data would be fetched and re-fetched.
+  const [requests, setRequests] = useState<ReactivationRequest[]>([]);
+
   useEffect(() => {
-    setRequests([...mockReactivationRequests]);
-  }, []); // Re-run if mockReactivationRequests identity changes - which it might not in this simple setup.
-           // A button to "refresh" or a more sophisticated state management would be better for real apps.
+    // Ensure we get a fresh copy from mockData on mount or when mockReactivationRequests might change
+    // For a prototype, this simple re-copy on mount is often enough if navigation causes re-mounts.
+    console.log('[AdminReactivationRequestsPage] useEffect setting requests from mockData:', JSON.stringify(mockReactivationRequests));
+    setRequests([...mockReactivationRequests]); // Use spread to ensure a new array reference
+  }, []); // This effect runs once on mount
 
   const t = (key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
@@ -75,13 +77,11 @@ export default function AdminReactivationRequestsPage() {
   };
 
   const handleUpdateRequestStatus = (id: string, newStatus: 'approved' | 'rejected') => {
-    // Update in the global mock array (for cross-session simulation within the same browser tab session)
     const requestIndexInMock = mockReactivationRequests.findIndex(req => req.id === id);
     if (requestIndexInMock !== -1) {
       mockReactivationRequests[requestIndexInMock].status = newStatus;
     }
 
-    // Update local state for immediate UI refresh
     setRequests(prevRequests =>
       prevRequests.map(req =>
         req.id === id ? { ...req, status: newStatus } : req
@@ -92,9 +92,6 @@ export default function AdminReactivationRequestsPage() {
     toast({
       title: newStatus === 'approved' ? t('requestApprovedToast', requestEmail) : t('requestRejectedToast', requestEmail),
     });
-
-    // In a real app, you would also update the user's actual status in your user database.
-    // For example, find the user by email and set their status to 'Active'.
   };
 
 
@@ -130,7 +127,6 @@ export default function AdminReactivationRequestsPage() {
                 <TableRow key={request.id}>
                   <TableCell className="font-medium">
                     <Button variant="link" asChild className="p-0 h-auto text-primary">
-                      {/* In a real app, link to user detail page if email exists */}
                       <Link href={`/admin/users?search=${request.email}`} title={t('viewUserDetails')}>
                         {request.email}
                       </Link>
