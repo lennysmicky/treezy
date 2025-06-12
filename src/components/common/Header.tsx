@@ -37,7 +37,8 @@ const Header: FC = () => {
   const pathname = usePathname(); // Get current pathname
 
   const t = (key: keyof typeof translations.en) => {
-    return translations[language as 'en' | 'fr']?.[key] || translations.en[key];
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
   };
 
   return (
@@ -45,10 +46,10 @@ const Header: FC = () => {
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Logo />
         <nav className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
-          {!user && pathname !== '/' && ( // Condition updated
+          {!user && pathname !== '/' && (
             <Button variant="ghost" asChild>
               <Link href="/" className="flex items-center space-x-1">
-                <Home size={18} /> <span className="ml-1">{t('home')}</span>
+                <Home size={18} /> <span className="ml-1 hidden sm:inline">{t('home')}</span>
               </Link>
             </Button>
           )}
@@ -56,17 +57,17 @@ const Header: FC = () => {
             <>
               <Button variant="ghost" asChild>
                 <Link href="/client/dashboard" className="flex items-center space-x-1">
-                  <BarChart3 size={18} /> <span className="ml-1">{t('dashboard')}</span>
+                  <BarChart3 size={18} /> <span className="ml-1 hidden sm:inline">{t('dashboard')}</span>
                 </Link>
               </Button>
               <Button variant="ghost" asChild>
                 <Link href="/client/trees" className="flex items-center space-x-1">
-                  <Leaf size={18} /> <span className="ml-1">{t('myTrees')}</span>
+                  <Leaf size={18} /> <span className="ml-1 hidden sm:inline">{t('myTrees')}</span>
                 </Link>
               </Button>
               <Button variant="ghost" asChild>
                 <Link href="/client/statistics" className="flex items-center space-x-1">
-                  <ClipboardList size={18} /> <span className="ml-1">{t('statistics')}</span>
+                  <ClipboardList size={18} /> <span className="ml-1 hidden sm:inline">{t('statistics')}</span>
                 </Link>
               </Button>
             </>
@@ -74,7 +75,7 @@ const Header: FC = () => {
           {user?.isAdmin && (
              <Button variant="ghost" asChild>
                 <Link href="/admin/dashboard" className="flex items-center space-x-1">
-                  <ShieldCheck size={18} /> <span className="ml-1">{t('admin')}</span>
+                  <ShieldCheck size={18} /> <span className="ml-1 hidden sm:inline">{t('admin')}</span>
                 </Link>
               </Button>
           )}
@@ -82,19 +83,21 @@ const Header: FC = () => {
             <>
               <Button variant="ghost" asChild>
                 <Link href="/client/profile" className="flex items-center space-x-1">
-                  <UserCircle size={18} /> <span className="ml-1">{t('profile')}</span>
+                  <UserCircle size={18} /> <span className="ml-1 hidden sm:inline">{t('profile')}</span>
                 </Link>
               </Button>
               <Button variant="ghost" onClick={logout} className="flex items-center space-x-1">
-                <LogOut size={18} /> <span className="ml-1">{t('logout')}</span>
+                <LogOut size={18} /> <span className="ml-1 hidden sm:inline">{t('logout')}</span>
               </Button>
             </>
           ) : (
-            <Button variant="default" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
-              <Link href="/auth/login" className="flex items-center space-x-1">
-                <LogIn size={18} /> <span className="ml-1">{t('login')}</span>
-              </Link>
-            </Button>
+            pathname !== '/auth/login' && ( // Hide Login button if on login page
+              <Button variant="default" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
+                <Link href="/auth/login" className="flex items-center space-x-1">
+                  <LogIn size={18} /> <span className="ml-1 hidden sm:inline">{t('login')}</span>
+                </Link>
+              </Button>
+            )
           )}
         </nav>
       </div>
