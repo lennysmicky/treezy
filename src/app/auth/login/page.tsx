@@ -19,6 +19,7 @@ const translations = {
     emailPlaceholder: "you@example.com",
     passwordLabel: "Password",
     passwordPlaceholder: "••••••••",
+    forgotPasswordLink: "Forgot Password?",
     loginButton: "Login",
     noAccountPrompt: "Don't have an account?",
     signUpLink: "Sign up",
@@ -31,6 +32,7 @@ const translations = {
     emailPlaceholder: "vous@exemple.com",
     passwordLabel: "Mot de passe",
     passwordPlaceholder: "••••••••",
+    forgotPasswordLink: "Mot de passe oublié ?",
     loginButton: "Se connecter",
     noAccountPrompt: "Vous n'avez pas de compte ?",
     signUpLink: "S'inscrire",
@@ -86,7 +88,15 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">{t('passwordLabel')}</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">{t('passwordLabel')}</Label>
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-sm text-primary hover:underline"
+                >
+                  {t('forgotPasswordLink')}
+                </Link>
+              </div>
               <Input
                 id="password"
                 type="password"
