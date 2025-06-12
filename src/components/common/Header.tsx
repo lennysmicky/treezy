@@ -13,7 +13,7 @@ import { Sheet, SheetTrigger, SheetContent, SheetClose } from '@/components/ui/s
 import { useIsMobile } from '@/hooks/use-mobile';
 import React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils"; // Importation ajoutée ici
+import { cn } from "@/lib/utils";
 
 const translations = {
   en: {
@@ -83,7 +83,7 @@ const Header: FC = () => {
 
     const links = [];
 
-    if (pathname !== '/') {
+    if (pathname !== '/' && !user) { // Condition modifiée ici
         links.push(
           <Button variant={commonButtonVariant} asChild key="home" className={commonLinkClass}>
             <Link href="/" className="flex items-center space-x-2">
@@ -136,7 +136,7 @@ const Header: FC = () => {
       );
     } else {
       if (
-        pathname !== '/' &&
+        pathname !== '/' && // Déjà géré ci-dessus pour le lien Accueil
         pathname !== '/auth/login' &&
         pathname !== '/auth/register' &&
         pathname !== '/auth/forgot-password'
