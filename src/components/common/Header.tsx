@@ -57,7 +57,11 @@ const Header: FC = () => {
     // Render actual nav items once loading is false
     return (
       <>
-        {!user && pathname !== '/' && pathname !== '/auth/login' && pathname !== '/auth/forgot-password' && (
+        {!user && 
+            pathname !== '/' && 
+            pathname !== '/auth/login' && 
+            pathname !== '/auth/forgot-password' && 
+            pathname !== '/auth/register' && (
           <Button variant="ghost" asChild>
             <Link href="/" className="flex items-center space-x-1">
               <Home size={18} /> <span className="ml-1 hidden sm:inline">{t('home')}</span>
@@ -102,7 +106,9 @@ const Header: FC = () => {
             </Button>
           </>
         ) : (
-          pathname !== '/auth/login' && pathname !== '/auth/forgot-password' && ( // Hide Login button if on login or forgot password page
+          pathname !== '/auth/login' && 
+          pathname !== '/auth/forgot-password' && 
+          pathname !== '/auth/register' && ( 
             <Button variant="default" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
               <Link href="/auth/login" className="flex items-center space-x-1">
                 <LogIn size={18} /> <span className="ml-1 hidden sm:inline">{t('login')}</span>
