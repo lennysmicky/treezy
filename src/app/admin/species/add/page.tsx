@@ -24,6 +24,7 @@ const translations = {
     careTipsWateringLabel: "Care Tips: Watering",
     careTipsWateringPlaceholder: "e.g., Water deeply once a week...",
     saveButton: "Save Species",
+    backButtonSrText: "Back to Species",
   },
   fr: {
     pageTitle: "Ajouter une Nouvelle Espèce",
@@ -39,6 +40,7 @@ const translations = {
     careTipsWateringLabel: "Conseils d'Entretien : Arrosage",
     careTipsWateringPlaceholder: "ex: Arroser en profondeur une fois par semaine...",
     saveButton: "Enregistrer l'Espèce",
+    backButtonSrText: "Retour aux Espèces",
   }
 };
 
@@ -55,6 +57,7 @@ export default function AdminAddSpeciesPage() {
          <Button variant="outline" size="icon" asChild>
             <Link href="/admin/species">
                 <ArrowLeft className="h-4 w-4"/>
+                <span className="sr-only">{t('backButtonSrText')}</span>
             </Link>
          </Button>
          <h1 className="text-2xl font-bold font-headline">{t('pageTitle')}</h1>

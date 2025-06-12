@@ -11,16 +11,18 @@ const translations = {
     pageTitle: (id: string) => `Admin User Detail: ${id}`,
     placeholderText: "This is a placeholder for the admin user detail page.",
     detailsText: (id: string) => `Details for user with ID: ${id} would be displayed here, along with editing and management options.`,
+    backButtonSrText: "Back to Users",
   },
   fr: {
     pageTitle: (id: string) => `Détail Utilisateur Admin : ${id}`,
     placeholderText: "Ceci est un espace réservé pour la page de détail de l'utilisateur admin.",
     detailsText: (id: string) => `Les détails de l'utilisateur avec ID : ${id} seraient affichés ici, ainsi que les options d'édition et de gestion.`,
+    backButtonSrText: "Retour aux Utilisateurs",
   }
 };
 
 export default function AdminUserDetailPage() {
-  const params = useParams<{ id: string }>(); // Use useParams hook
+  const params = useParams<{ id: string }>(); 
   const { language } = useAuth();
 
   const t = (key: keyof typeof translations.en, param?: any) => {
@@ -33,7 +35,7 @@ export default function AdminUserDetailPage() {
     return translationValue || key.toString();
   };
 
-  const id = params.id; // Get id from the hook's result
+  const id = params.id; 
 
   return (
     <div className="space-y-6">
@@ -41,6 +43,7 @@ export default function AdminUserDetailPage() {
          <Button variant="outline" size="icon" asChild>
             <Link href="/admin/users">
                 <ArrowLeft className="h-4 w-4"/>
+                <span className="sr-only">{t('backButtonSrText')}</span>
             </Link>
          </Button>
          <h1 className="text-2xl font-bold font-headline">{t('pageTitle', id)}</h1>

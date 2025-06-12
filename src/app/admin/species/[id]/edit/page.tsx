@@ -21,6 +21,7 @@ const translations = {
     careTipsWateringLabel: "Care Tips: Watering",
     updateButton: "Update Species",
     notFoundMessage: (id: string) => `Species with ID: ${id} not found.`,
+    backButtonSrText: "Back to Species",
   },
   fr: {
     pageTitle: (speciesName: string) => `Modifier l'Espèce : ${speciesName}`,
@@ -32,6 +33,7 @@ const translations = {
     careTipsWateringLabel: "Conseils d'Entretien : Arrosage",
     updateButton: "Mettre à Jour l'Espèce",
     notFoundMessage: (id: string) => `Espèce avec ID : ${id} non trouvée.`,
+    backButtonSrText: "Retour aux Espèces",
   }
 };
 
@@ -55,6 +57,7 @@ export default function AdminEditSpeciesPage({ params }: { params: { id: string 
          <Button variant="outline" size="icon" asChild>
             <Link href="/admin/species">
                 <ArrowLeft className="h-4 w-4"/>
+                <span className="sr-only">{t('backButtonSrText')}</span>
             </Link>
          </Button>
          <h1 className="text-2xl font-bold font-headline">{t('pageTitle', species?.commonName || params.id)}</h1>
