@@ -1,9 +1,12 @@
+
+'use client';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Search, UserPlus, Edit, Trash2 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 
 const mockAdminUsers = [
   { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15' },
@@ -12,20 +15,61 @@ const mockAdminUsers = [
   { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User', status: 'Suspended', joined: '2023-04-05' },
 ];
 
+const translations = {
+  en: {
+    pageTitle: "User Management",
+    searchPlaceholder: "Search users...",
+    addUserButton: "Add User",
+    headerName: "Name",
+    headerEmail: "Email",
+    headerRole: "Role",
+    headerStatus: "Status",
+    headerJoinedDate: "Joined Date",
+    headerActions: "Actions",
+    roleUser: "User",
+    roleAdmin: "Admin",
+    statusActive: "Active",
+    statusSuspended: "Suspended",
+    editUserTitle: "Edit User",
+    deleteUserTitle: "Delete User",
+  },
+  fr: {
+    pageTitle: "Gestion des Utilisateurs",
+    searchPlaceholder: "Rechercher des utilisateurs...",
+    addUserButton: "Ajouter un Utilisateur",
+    headerName: "Nom",
+    headerEmail: "Email",
+    headerRole: "Rôle",
+    headerStatus: "Statut",
+    headerJoinedDate: "Date d'Inscription",
+    headerActions: "Actions",
+    roleUser: "Utilisateur",
+    roleAdmin: "Admin",
+    statusActive: "Actif",
+    statusSuspended: "Suspendu",
+    editUserTitle: "Modifier l'Utilisateur",
+    deleteUserTitle: "Supprimer l'Utilisateur",
+  }
+};
 
 export default function AdminUsersPage() {
-  // Add filtering/search state if needed
+  const { language } = useAuth();
+  const t = (key: keyof typeof translations.en) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold font-headline">User Management</h1>
+        <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
         <div className="flex gap-2 items-center w-full md:w-auto">
           <div className="relative flex-grow md:flex-grow-0">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input type="search" placeholder="Search users..." className="pl-8 w-full md:w-[250px]" />
+            <Input type="search" placeholder={t('searchPlaceholder')} className="pl-8 w-full md:w-[250px]" />
           </div>
           <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-            <UserPlus className="mr-2 h-4 w-4" /> Add User
+            <UserPlus className="mr-2 h-4 w-4" /> {t('addUserButton')}
           </Button>
         </div>
       </div>
@@ -34,12 +78,12 @@ export default function AdminUsersPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Joined Date</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('headerName')}</TableHead>
+              <TableHead>{t('headerEmail')}</TableHead>
+              <TableHead>{t('headerRole')}</TableHead>
+              <TableHead>{t('headerStatus')}</TableHead>
+              <TableHead>{t('headerJoinedDate')}</TableHead>
+              <TableHead className="text-right">{t('headerActions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -50,23 +94,23 @@ export default function AdminUsersPage() {
                 <TableCell>
                   <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}
                          className={user.role === 'Admin' ? 'bg-primary text-primary-foreground' : ''}>
-                    {user.role}
+                    {user.role === 'Admin' ? t('roleAdmin') : t('roleUser')}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <Badge variant={user.status === 'Active' ? 'outline' : 'destructive'}
                          className={user.status === 'Active' ? 'border-green-500 text-green-600' : ''}>
-                    {user.status}
+                     {user.status === 'Active' ? t('statusActive') : t('statusSuspended')}
                   </Badge>
                 </TableCell>
                 <TableCell>{user.joined}</TableCell>
                 <TableCell className="text-right space-x-2">
-                  <Button variant="ghost" size="icon" asChild title="Edit User">
+                  <Button variant="ghost" size="icon" asChild title={t('editUserTitle')}>
                     <Link href={`/admin/users/${user.id}`}>
                       <Edit className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" title="Delete User">
+                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" title={t('deleteUserTitle')}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </TableCell>
@@ -75,7 +119,6 @@ export default function AdminUsersPage() {
           </TableBody>
         </Table>
       </div>
-      {/* Add pagination controls here if needed */}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+
 'use client';
 import { useAuth } from '@/hooks/useAuth';
 import Link from 'next/link';
@@ -5,32 +6,95 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Users, TreePine, ListChecks, BarChart3 } from 'lucide-react';
 
-export default function AdminDashboardPage() {
-  const { user, loading } = useAuth();
+const translations = {
+  en: {
+    loading: "Loading admin dashboard...",
+    accessDeniedTitle: "Access Denied",
+    accessDeniedDescription: "You do not have permission to view this page.",
+    goToHomepageButton: "Go to Homepage",
+    adminDashboardTitle: "Admin Dashboard",
+    overviewSubtitle: "Overview of the My Tree platform.",
+    statTotalUsers: "Total Users",
+    statTotalTreesTracked: "Total Trees Tracked",
+    statSpeciesManaged: "Species Managed",
+    statPendingReports: "Pending Reports",
+    viewDetailsLink: "View Details",
+    recentActivityTitle: "Recent Activity",
+    recentActivityPlaceholder: "Placeholder for recent platform activity.",
+    activityUserRegistered: (email: string) => `User '${email}' registered.`,
+    activityNewSpeciesAdded: (species: string) => `New species '${species}' added.`,
+    activityTreeUpdated: (tree: string) => `Tree '${tree}' updated by admin.`,
+    activityReportGenerated: (report: string) => `Report generated for '${report}'.`,
+    quickLinksTitle: "Quick Links",
+    quickLinksDescription: "Navigate to key admin sections.",
+    manageUsersButton: "Manage Users",
+    manageTreesButton: "Manage Trees",
+    manageSpeciesButton: "Manage Species",
+    addNewSpeciesButton: "Add New Species",
+  },
+  fr: {
+    loading: "Chargement du tableau de bord administrateur...",
+    accessDeniedTitle: "Accès Refusé",
+    accessDeniedDescription: "Vous n'avez pas la permission de voir cette page.",
+    goToHomepageButton: "Aller à la page d'accueil",
+    adminDashboardTitle: "Tableau de Bord Admin",
+    overviewSubtitle: "Aperçu de la plateforme My Tree.",
+    statTotalUsers: "Total Utilisateurs",
+    statTotalTreesTracked: "Total Arbres Suivis",
+    statSpeciesManaged: "Espèces Gérées",
+    statPendingReports: "Rapports en Attente",
+    viewDetailsLink: "Voir les Détails",
+    recentActivityTitle: "Activité Récente",
+    recentActivityPlaceholder: "Espace réservé pour l'activité récente de la plateforme.",
+    activityUserRegistered: (email: string) => `Utilisateur '${email}' enregistré.`,
+    activityNewSpeciesAdded: (species: string) => `Nouvelle espèce '${species}' ajoutée.`,
+    activityTreeUpdated: (tree: string) => `Arbre '${tree}' mis à jour par l'admin.`,
+    activityReportGenerated: (report: string) => `Rapport généré pour '${report}'.`,
+    quickLinksTitle: "Liens Rapides",
+    quickLinksDescription: "Naviguez vers les sections clés de l'administration.",
+    manageUsersButton: "Gérer les Utilisateurs",
+    manageTreesButton: "Gérer les Arbres",
+    manageSpeciesButton: "Gérer les Espèces",
+    addNewSpeciesButton: "Ajouter une Nouvelle Espèce",
+  }
+};
 
-  if (loading) return <p>Loading admin dashboard...</p>;
+export default function AdminDashboardPage() {
+  const { user, loading, language } = useAuth();
+
+  const t = (key: keyof typeof translations.en, param?: any) => {
+    const lang = language as 'en' | 'fr';
+    const translationSet = translations[lang] || translations.en;
+    const translationValue = translationSet[key];
+    if (typeof translationValue === 'function') {
+      return translationValue(param);
+    }
+    return translationValue || key.toString();
+  };
+
+  if (loading) return <p>{t('loading')}</p>;
   if (!user || !user.isAdmin) {
     return (
       <div className="text-center py-10">
-        <h1 className="text-2xl font-bold">Access Denied</h1>
-        <p className="text-muted-foreground">You do not have permission to view this page.</p>
-        <Button asChild className="mt-4"><Link href="/">Go to Homepage</Link></Button>
+        <h1 className="text-2xl font-bold">{t('accessDeniedTitle')}</h1>
+        <p className="text-muted-foreground">{t('accessDeniedDescription')}</p>
+        <Button asChild className="mt-4"><Link href="/">{t('goToHomepageButton')}</Link></Button>
       </div>
     );
   }
   
   const stats = [
-    { title: "Total Users", value: "125", icon: <Users className="w-6 h-6 text-primary" />, href: "/admin/users" },
-    { title: "Total Trees Tracked", value: "876", icon: <TreePine className="w-6 h-6 text-primary" />, href: "/admin/trees" },
-    { title: "Species Managed", value: "42", icon: <ListChecks className="w-6 h-6 text-primary" />, href: "/admin/species" },
-    { title: "Pending Reports", value: "3", icon: <BarChart3 className="w-6 h-6 text-primary" />, href: "/admin/reports" }, // Assuming admin/reports route
+    { title: t('statTotalUsers'), value: "125", icon: <Users className="w-6 h-6 text-primary" />, href: "/admin/users" },
+    { title: t('statTotalTreesTracked'), value: "876", icon: <TreePine className="w-6 h-6 text-primary" />, href: "/admin/trees" },
+    { title: t('statSpeciesManaged'), value: "42", icon: <ListChecks className="w-6 h-6 text-primary" />, href: "/admin/species" },
+    { title: t('statPendingReports'), value: "3", icon: <BarChart3 className="w-6 h-6 text-primary" />, href: "/admin/reports" },
   ];
 
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold font-headline">Admin Dashboard</h1>
-      <p className="text-muted-foreground">Overview of the My Tree platform.</p>
+      <h1 className="text-3xl font-bold font-headline">{t('adminDashboardTitle')}</h1>
+      <p className="text-muted-foreground">{t('overviewSubtitle')}</p>
       
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map(stat => (
@@ -42,7 +106,7 @@ export default function AdminDashboardPage() {
             <CardContent>
               <div className="text-2xl font-bold">{stat.value}</div>
               <Button variant="link" asChild className="p-0 h-auto text-xs text-muted-foreground">
-                <Link href={stat.href}>View Details</Link>
+                <Link href={stat.href}>{t('viewDetailsLink')}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -52,28 +116,28 @@ export default function AdminDashboardPage() {
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="font-headline">Recent Activity</CardTitle>
-            <CardDescription>Placeholder for recent platform activity.</CardDescription>
+            <CardTitle className="font-headline">{t('recentActivityTitle')}</CardTitle>
+            <CardDescription>{t('recentActivityPlaceholder')}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="text-sm text-muted-foreground space-y-2">
-                <li>User 'john.doe@example.com' registered.</li>
-                <li>New species 'Ginkgo Biloba' added.</li>
-                <li>Tree 'Majestic Redwood' updated by admin.</li>
-                <li>Report generated for 'Central Park Conservation'.</li>
+                <li>{t('activityUserRegistered', 'john.doe@example.com')}</li>
+                <li>{t('activityNewSpeciesAdded', 'Ginkgo Biloba')}</li>
+                <li>{t('activityTreeUpdated', 'Majestic Redwood')}</li>
+                <li>{t('activityReportGenerated', 'Central Park Conservation')}</li>
             </ul>
           </CardContent>
         </Card>
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="font-headline">Quick Links</CardTitle>
-             <CardDescription>Navigate to key admin sections.</CardDescription>
+            <CardTitle className="font-headline">{t('quickLinksTitle')}</CardTitle>
+             <CardDescription>{t('quickLinksDescription')}</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4">
-            <Button variant="outline" asChild><Link href="/admin/users">Manage Users</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/trees">Manage Trees</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/species">Manage Species</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/species/add">Add New Species</Link></Button>
+            <Button variant="outline" asChild><Link href="/admin/users">{t('manageUsersButton')}</Link></Button>
+            <Button variant="outline" asChild><Link href="/admin/trees">{t('manageTreesButton')}</Link></Button>
+            <Button variant="outline" asChild><Link href="/admin/species">{t('manageSpeciesButton')}</Link></Button>
+            <Button variant="outline" asChild><Link href="/admin/species/add">{t('addNewSpeciesButton')}</Link></Button>
           </CardContent>
         </Card>
       </div>

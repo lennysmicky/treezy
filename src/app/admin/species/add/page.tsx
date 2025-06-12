@@ -1,3 +1,5 @@
+
+'use client';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -5,8 +7,48 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { useAuth } from '@/hooks/useAuth';
+
+const translations = {
+  en: {
+    pageTitle: "Add New Species",
+    cardTitle: "Species Information",
+    commonNameLabel: "Common Name",
+    commonNamePlaceholder: "e.g., English Oak",
+    scientificNameLabel: "Scientific Name",
+    scientificNamePlaceholder: "e.g., Quercus robur",
+    descriptionLabel: "Description",
+    descriptionPlaceholder: "Brief description of the species...",
+    imageUrlLabel: "Image URL (Optional)",
+    imageUrlPlaceholder: "https://example.com/image.png",
+    careTipsWateringLabel: "Care Tips: Watering",
+    careTipsWateringPlaceholder: "e.g., Water deeply once a week...",
+    saveButton: "Save Species",
+  },
+  fr: {
+    pageTitle: "Ajouter une Nouvelle Espèce",
+    cardTitle: "Informations sur l'Espèce",
+    commonNameLabel: "Nom Commun",
+    commonNamePlaceholder: "ex: Chêne pédonculé",
+    scientificNameLabel: "Nom Scientifique",
+    scientificNamePlaceholder: "ex: Quercus robur",
+    descriptionLabel: "Description",
+    descriptionPlaceholder: "Brève description de l'espèce...",
+    imageUrlLabel: "URL de l'Image (Optionnel)",
+    imageUrlPlaceholder: "https://exemple.com/image.png",
+    careTipsWateringLabel: "Conseils d'Entretien : Arrosage",
+    careTipsWateringPlaceholder: "ex: Arroser en profondeur une fois par semaine...",
+    saveButton: "Enregistrer l'Espèce",
+  }
+};
 
 export default function AdminAddSpeciesPage() {
+  const { language } = useAuth();
+  const t = (key: keyof typeof translations.en) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
@@ -15,38 +57,37 @@ export default function AdminAddSpeciesPage() {
                 <ArrowLeft className="h-4 w-4"/>
             </Link>
          </Button>
-         <h1 className="text-2xl font-bold font-headline">Add New Species</h1>
+         <h1 className="text-2xl font-bold font-headline">{t('pageTitle')}</h1>
         </div>
       
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="font-headline">Species Information</CardTitle>
+          <CardTitle className="font-headline">{t('cardTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label htmlFor="commonName">Common Name</Label>
-            <Input id="commonName" placeholder="e.g., English Oak" />
+            <Label htmlFor="commonName">{t('commonNameLabel')}</Label>
+            <Input id="commonName" placeholder={t('commonNamePlaceholder')} />
           </div>
           <div>
-            <Label htmlFor="scientificName">Scientific Name</Label>
-            <Input id="scientificName" placeholder="e.g., Quercus robur" />
+            <Label htmlFor="scientificName">{t('scientificNameLabel')}</Label>
+            <Input id="scientificName" placeholder={t('scientificNamePlaceholder')} />
           </div>
           <div>
-            <Label htmlFor="description">Description</Label>
-            <Textarea id="description" placeholder="Brief description of the species..." />
+            <Label htmlFor="description">{t('descriptionLabel')}</Label>
+            <Textarea id="description" placeholder={t('descriptionPlaceholder')} />
           </div>
           <div>
-            <Label htmlFor="imageUrl">Image URL (Optional)</Label>
-            <Input id="imageUrl" placeholder="https://example.com/image.png" />
+            <Label htmlFor="imageUrl">{t('imageUrlLabel')}</Label>
+            <Input id="imageUrl" placeholder={t('imageUrlPlaceholder')} />
           </div>
-          {/* Add fields for care tips if needed */}
            <div>
-            <Label htmlFor="careTipsWatering">Care Tips: Watering</Label>
-            <Textarea id="careTipsWatering" placeholder="e.g., Water deeply once a week..." />
+            <Label htmlFor="careTipsWatering">{t('careTipsWateringLabel')}</Label>
+            <Textarea id="careTipsWatering" placeholder={t('careTipsWateringPlaceholder')} />
           </div>
         </CardContent>
         <CardFooter>
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">Save Species</Button>
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">{t('saveButton')}</Button>
         </CardFooter>
       </Card>
     </div>
