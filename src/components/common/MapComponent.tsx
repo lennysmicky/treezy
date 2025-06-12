@@ -6,7 +6,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L, { type LatLngExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Card, CardContent } from '@/components/ui/card';
+// Card and CardContent are removed from direct map wrapping, but Skeleton might still use Card if styled that way.
+// For the map itself, we'll use a div with Tailwind classes.
 import { Skeleton } from '@/components/ui/skeleton';
 
 // Fix for default Leaflet icon path issue with bundlers like Webpack (used by Next.js)
@@ -37,8 +38,8 @@ interface MapComponentProps {
   interactive?: boolean;
   onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
   showUserPosition?: boolean;
-  width?: string;
-  height?: string;
+  width?: string; // e.g., "100%", "500px"
+  height?: string; // e.g., "400px", "50vh"
 }
 
 const defaultWorldCenter: LatLngExpression = [20, 0];
@@ -67,7 +68,6 @@ const MapEventsHandler: FC<{
 const ChangeView: FC<{ center: LatLngExpression; zoom: number }> = ({ center, zoom }) => {
   const map = useMap();
   useEffect(() => {
-    // Check if map instance is valid before calling setView
     if (map && center && typeof zoom === 'number') {
       map.setView(center, zoom);
     }
@@ -85,10 +85,15 @@ const MapComponent: FC<MapComponentProps> = ({
   width: customWidth = '100%',
   height: customHeight = '400px',
 }) => {
-  const mapStyle = useMemo(() => ({
+  const outerContainerStyle = useMemo(() => ({
     width: customWidth,
     height: customHeight,
   }), [customWidth, customHeight]);
+
+  const mapContainerStyle = useMemo(() => ({
+    height: '100%',
+    width: '100%',
+  }), []);
 
   const [mapCenter, setMapCenter] = useState<LatLngExpression>(initialCenterProp ? [initialCenterProp.latitude, initialCenterProp.longitude] : defaultWorldCenter);
   const [mapZoom, setMapZoom] = useState(initialZoomProp || defaultWorldZoom);
@@ -133,7 +138,7 @@ const MapComponent: FC<MapComponentProps> = ({
     } else if (interactive) {
       if (initialCenterProp && typeof initialCenterProp.latitude === 'number' && typeof initialCenterProp.longitude === 'number') {
         const initialPos: LatLngExpression = [initialCenterProp.latitude, initialCenterProp.longitude];
-        if (active) setClickedPosition(initialPos); // Set clicked position for interactive mode if initial center is provided
+        if (active) setClickedPosition(initialPos);
         setInitialView(initialPos, initialZoomProp || treeViewZoom);
       } else {
         if (navigator.geolocation) {
@@ -161,55 +166,49 @@ const MapComponent: FC<MapComponentProps> = ({
 
   if (isLoading) {
     return (
-      <Card className="w-full overflow-hidden shadow-lg">
-        <CardContent className="p-0">
-          <div style={mapStyle}>
-            <Skeleton className="w-full h-full" />
-          </div>
-        </CardContent>
-      </Card>
+      // The Skeleton can still be sized using the outerContainerStyle or direct style prop
+      <div style={outerContainerStyle} className="bg-muted rounded-lg shadow-lg border">
+        <Skeleton className="w-full h-full" />
+      </div>
     );
   }
 
   return (
-    <Card className="w-full overflow-hidden shadow-lg">
-      <CardContent className="p-0">
-        <MapContainer
-          key="leaflet-map" // Added a static key
-          center={mapCenter}
-          zoom={mapZoom}
-          style={mapStyle}
-          scrollWheelZoom={true}
-        >
-          <ChangeView center={mapCenter} zoom={mapZoom} />
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          {interactive && (
-            <MapEventsHandler onLocationSelect={onLocationSelect} setClickedPosition={setClickedPosition} />
-          )}
-          {/* Marker for the clicked position in interactive mode */}
-          {interactive && clickedPosition && (
-            <Marker position={clickedPosition} title="Selected Location" />
-          )}
-          {/* Marker for user's current position if showUserPosition is true and not interactive */}
-          {showUserPosition && userMarkerPosition && !interactive && (
-            <Marker position={userMarkerPosition} title="Your Location" />
-          )}
-          {/* Markers for trees if not interactive */}
-          {!interactive && trees && trees.map(tree => (
-            <Marker
-              key={tree.id}
-              position={[tree.latitude, tree.longitude]}
-              title={tree.name || `Tree ${tree.id}`}
-            >
-              {tree.name && <Popup>{tree.name}</Popup>}
-            </Marker>
-          ))}
-        </MapContainer>
-      </CardContent>
-    </Card>
+    <div style={outerContainerStyle} className="overflow-hidden shadow-lg rounded-lg border bg-card">
+      <MapContainer
+        center={mapCenter}
+        zoom={mapZoom}
+        style={mapContainerStyle} // MapContainer fills the sized parent div
+        scrollWheelZoom={true}
+      >
+        <ChangeView center={mapCenter} zoom={mapZoom} />
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {interactive && (
+          <MapEventsHandler onLocationSelect={onLocationSelect} setClickedPosition={setClickedPosition} />
+        )}
+        {/* Marker for the clicked position in interactive mode */}
+        {interactive && clickedPosition && (
+          <Marker position={clickedPosition} title="Selected Location" />
+        )}
+        {/* Marker for user's current position if showUserPosition is true and not interactive */}
+        {showUserPosition && userMarkerPosition && !interactive && (
+          <Marker position={userMarkerPosition} title="Your Location" />
+        )}
+        {/* Markers for trees if not interactive */}
+        {!interactive && trees && trees.map(tree => (
+          <Marker
+            key={tree.id} // Key for React list
+            position={[tree.latitude, tree.longitude]}
+            title={tree.name || `Tree ${tree.id}`}
+          >
+            {tree.name && <Popup>{tree.name}</Popup>}
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
   );
 };
 
