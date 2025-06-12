@@ -47,7 +47,7 @@ const translations = {
     headerJoinedDate: "Date d'Inscription",
     headerActions: "Actions",
     roleUser: "Utilisateur",
-    roleAdmin: "Admin",
+    roleAdmin: "Administrateur", // Changed from "Admin"
     statusActive: "Actif",
     statusSuspended: "Suspendu",
     editUserTitle: "Modifier l'Utilisateur",

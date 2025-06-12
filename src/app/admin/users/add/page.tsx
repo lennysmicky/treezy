@@ -29,7 +29,7 @@ const translations = {
     saveButton: "Save User",
     userAddedSuccessTitle: "User Added (Simulated)",
     userAddedSuccessDescription: (email: string, role: string) => `User with email ${email} and role ${role} would be created.`,
-    backButtonSrText: "Back to Users", // Added
+    backButtonSrText: "Back to Users",
   },
   fr: {
     pageTitle: "Ajouter un Nouvel Utilisateur",
@@ -43,11 +43,11 @@ const translations = {
     roleLabel: "Rôle",
     rolePlaceholder: "Sélectionner le rôle de l'utilisateur",
     roleUser: "Utilisateur",
-    roleAdmin: "Admin",
+    roleAdmin: "Administrateur", // Changed from "Admin"
     saveButton: "Enregistrer l'Utilisateur",
     userAddedSuccessTitle: "Utilisateur Ajouté (Simulation)",
     userAddedSuccessDescription: (email: string, role: string) => `L'utilisateur avec l'email ${email} et le rôle ${role} serait créé.`,
-    backButtonSrText: "Retour aux Utilisateurs", // Added
+    backButtonSrText: "Retour aux Utilisateurs",
   }
 };
 
