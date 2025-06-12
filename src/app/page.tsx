@@ -9,7 +9,7 @@ export default function HomePage() {
   return (
     <div className="space-y-12">
       <section className="text-center py-12 bg-gradient-to-br from-primary/10 via-background to-accent/10 rounded-lg shadow-lg">
-        <h1 className="text-5xl font-bold text-primary mb-4">Welcome to Arboreal Vista</h1>
+        <h1 className="text-5xl font-bold text-primary mb-4">Welcome to My Tree</h1>
         <p className="text-xl text-foreground/80 mb-8 max-w-2xl mx-auto">
           Your personal digital companion for tracking, understanding, and nurturing the trees around you.
         </p>
@@ -57,7 +57,7 @@ export default function HomePage() {
       <section className="text-center py-10">
         <h2 className="text-3xl font-semibold mb-4">Ready to Grow With Us?</h2>
         <p className="text-lg text-foreground/80 mb-6 max-w-xl mx-auto">
-          Join Arboreal Vista today and become a better steward of your green companions.
+          Join My Tree today and become a better steward of your green companions.
         </p>
         <Button size="lg" asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
           <Link href="/auth/register">Create Your Free Account</Link>

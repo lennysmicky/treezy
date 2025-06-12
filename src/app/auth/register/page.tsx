@@ -36,7 +36,7 @@ export default function RegisterPage() {
         <CardHeader className="text-center">
           <TreePine className="mx-auto h-12 w-12 text-primary mb-2" />
           <CardTitle className="text-3xl font-headline">Create an Account</CardTitle>
-          <CardDescription>Join Arboreal Vista to start tracking your trees.</CardDescription>
+          <CardDescription>Join My Tree to start tracking your trees.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">

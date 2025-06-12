@@ -137,7 +137,7 @@ export default function ClientSettingsPage() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-             <p className="text-xs text-muted-foreground mt-1">Permanently delete your Arboreal Vista account and all associated data.</p>
+             <p className="text-xs text-muted-foreground mt-1">Permanently delete your My Tree account and all associated data.</p>
         </CardContent>
       </Card>
 

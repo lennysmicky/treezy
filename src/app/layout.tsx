@@ -6,8 +6,8 @@ import Footer from '@/components/common/Footer';
 import { AuthProvider } from '@/contexts/AuthContext';
 
 export const metadata: Metadata = {
-  title: 'Arboreal Vista',
-  description: 'Track and care for your trees with Arboreal Vista.',
+  title: 'My Tree',
+  description: 'Track and care for your trees with My Tree.',
 };
 
 export default function RootLayout({
