@@ -5,16 +5,28 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Search, UserPlus, Edit, Trash2, ArrowLeft } from 'lucide-react';
+import { Search, UserPlus, Edit, Trash2, ArrowLeft, UserX, UserCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useState, useEffect } from 'react'; // Added useState and useEffect
+import { useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast'; // Import useToast
 
-const mockAdminUsersData = [ // Renamed to avoid conflict if we introduce a state var 'mockAdminUsers'
+const initialMockAdminUsersData = [
   { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15' },
   { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User', status: 'Active', joined: '2023-02-20' },
   { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin', status: 'Active', joined: '2023-03-10' },
   { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User', status: 'Suspended', joined: '2023-04-05' },
 ];
+
+type UserStatus = 'Active' | 'Suspended';
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'User' | 'Admin';
+  status: UserStatus;
+  joined: string;
+}
+
 
 const translations = {
   en: {
@@ -33,6 +45,10 @@ const translations = {
     statusSuspended: "Suspended",
     editUserTitle: "Edit User",
     deleteUserTitle: "Delete User",
+    suspendUserTitle: "Suspend User",
+    reactivateUserTitle: "Reactivate User",
+    userSuspendedToast: "User suspended successfully.",
+    userReactivatedToast: "User reactivated successfully.",
     backToAdminDashboard: "Back to Admin Dashboard",
     noUsersFound: "No users match your search.",
   },
@@ -47,11 +63,15 @@ const translations = {
     headerJoinedDate: "Date d'Inscription",
     headerActions: "Actions",
     roleUser: "Utilisateur",
-    roleAdmin: "Administrateur", // Changed from "Admin"
+    roleAdmin: "Administrateur",
     statusActive: "Actif",
     statusSuspended: "Suspendu",
     editUserTitle: "Modifier l'Utilisateur",
     deleteUserTitle: "Supprimer l'Utilisateur",
+    suspendUserTitle: "Suspendre l'Utilisateur",
+    reactivateUserTitle: "Réactiver l'Utilisateur",
+    userSuspendedToast: "Utilisateur suspendu avec succès.",
+    userReactivatedToast: "Utilisateur réactivé avec succès.",
     backToAdminDashboard: "Retour au Tableau de Bord Admin",
     noUsersFound: "Aucun utilisateur ne correspond à votre recherche.",
   }
@@ -59,8 +79,10 @@ const translations = {
 
 export default function AdminUsersPage() {
   const { language } = useAuth();
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [filteredUsers, setFilteredUsers] = useState(mockAdminUsersData);
+  const [usersData, setUsersData] = useState<AdminUser[]>(initialMockAdminUsersData);
+  const [filteredUsers, setFilteredUsers] = useState<AdminUser[]>(usersData);
 
   const t = (key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
@@ -69,14 +91,32 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
-    const newFilteredUsers = mockAdminUsersData.filter(user => {
+    const newFilteredUsers = usersData.filter(user => {
       return (
         user.name.toLowerCase().includes(lowercasedFilter) ||
         user.email.toLowerCase().includes(lowercasedFilter)
       );
     });
     setFilteredUsers(newFilteredUsers);
-  }, [searchTerm]);
+  }, [searchTerm, usersData]);
+
+  const updateUserStatus = (userId: string, newStatus: UserStatus) => {
+    setUsersData(prevUsers =>
+      prevUsers.map(user =>
+        user.id === userId ? { ...user, status: newStatus } : user
+      )
+    );
+  };
+
+  const handleSuspendUser = (userId: string) => {
+    updateUserStatus(userId, 'Suspended');
+    toast({ title: t('userSuspendedToast') });
+  };
+
+  const handleReactivateUser = (userId: string) => {
+    updateUserStatus(userId, 'Active');
+    toast({ title: t('userReactivatedToast') });
+  };
 
   return (
     <div className="space-y-6">
@@ -140,12 +180,21 @@ export default function AdminUsersPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>{user.joined}</TableCell>
-                  <TableCell className="text-right space-x-2">
+                  <TableCell className="text-right space-x-1">
                     <Button variant="ghost" size="icon" asChild title={t('editUserTitle')}>
                       <Link href={`/admin/users/${user.id}`}>
                         <Edit className="h-4 w-4" />
                       </Link>
                     </Button>
+                    {user.status === 'Active' ? (
+                      <Button variant="ghost" size="icon" onClick={() => handleSuspendUser(user.id)} title={t('suspendUserTitle')}>
+                        <UserX className="h-4 w-4 text-orange-600" />
+                      </Button>
+                    ) : (
+                      <Button variant="ghost" size="icon" onClick={() => handleReactivateUser(user.id)} title={t('reactivateUserTitle')}>
+                        <UserCheck className="h-4 w-4 text-green-600" />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" title={t('deleteUserTitle')}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
