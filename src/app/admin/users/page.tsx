@@ -68,8 +68,10 @@ export default function AdminUsersPage() {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input type="search" placeholder={t('searchPlaceholder')} className="pl-8 w-full md:w-[250px]" />
           </div>
-          <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
-            <UserPlus className="mr-2 h-4 w-4" /> {t('addUserButton')}
+          <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
+            <Link href="/admin/users/add">
+              <UserPlus className="mr-2 h-4 w-4" /> {t('addUserButton')}
+            </Link>
           </Button>
         </div>
       </div>
