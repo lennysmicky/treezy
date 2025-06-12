@@ -5,7 +5,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
-// import MapComponent from '@/components/common/MapComponent'; // Removed static import
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth'; // Import useAuth
@@ -83,7 +82,7 @@ export default function HomePage() {
 
       <section>
         <h2 className="text-3xl font-semibold text-center mb-8">{t('trackVisuallyTitle')}</h2>
-        <MapComponentWithNoSSR showUserPosition={true} containerStyle={{ width: '100%', height: '450px' }} />
+        <MapComponentWithNoSSR showUserPosition={true} width="100%" height="450px" />
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">

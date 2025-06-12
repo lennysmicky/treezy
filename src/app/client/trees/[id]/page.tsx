@@ -14,7 +14,6 @@ import type { Tree, Species, TreeNote, TreeImage as TreeImageType } from '@/type
 import { useAuth } from '@/hooks/useAuth';
 import NotesSection from '@/components/client/NotesSection';
 import DiagnosisForm from '@/components/client/DiagnosisForm';
-// import MapComponent from '@/components/common/MapComponent'; // Removed static import
 import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
@@ -191,7 +190,8 @@ export default function TreeDetailPage() {
                         trees={[tree]} 
                         center={tree.location} 
                         zoom={15} 
-                        containerStyle={{ width: '100%', height: '256px' }}
+                        width="100%"
+                        height="256px"
                       />
                   </div>
                 </CardContent>

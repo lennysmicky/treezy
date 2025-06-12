@@ -2,7 +2,7 @@
 'use client';
 
 import type { FC } from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L, { type LatLngExpression } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -37,7 +37,8 @@ interface MapComponentProps {
   interactive?: boolean;
   onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
   showUserPosition?: boolean;
-  containerStyle?: React.CSSProperties;
+  width?: string;
+  height?: string;
 }
 
 const defaultWorldCenter: LatLngExpression = [20, 0];
@@ -78,9 +79,13 @@ const MapComponent: FC<MapComponentProps> = ({
   interactive = false,
   onLocationSelect,
   showUserPosition = false,
-  containerStyle: customContainerStyle,
+  width: customWidth = '100%',
+  height: customHeight = '400px',
 }) => {
-  const containerStyle = customContainerStyle || { width: '100%', height: '400px' };
+  const mapStyle = useMemo(() => ({
+    width: customWidth,
+    height: customHeight,
+  }), [customWidth, customHeight]);
 
   const [mapCenter, setMapCenter] = useState<LatLngExpression>(initialCenterProp ? [initialCenterProp.latitude, initialCenterProp.longitude] : defaultWorldCenter);
   const [mapZoom, setMapZoom] = useState(initialZoomProp || defaultWorldZoom);
@@ -149,7 +154,7 @@ const MapComponent: FC<MapComponentProps> = ({
     return (
       <Card className="w-full overflow-hidden shadow-lg">
         <CardContent className="p-0">
-          <div style={containerStyle}>
+          <div style={mapStyle}>
             <Skeleton className="w-full h-full" />
           </div>
         </CardContent>
@@ -160,7 +165,7 @@ const MapComponent: FC<MapComponentProps> = ({
   return (
     <Card className="w-full overflow-hidden shadow-lg">
       <CardContent className="p-0">
-        <MapContainer center={mapCenter} zoom={mapZoom} style={containerStyle} scrollWheelZoom={true}>
+        <MapContainer center={mapCenter} zoom={mapZoom} style={mapStyle} scrollWheelZoom={true}>
           <ChangeView center={mapCenter} zoom={mapZoom} />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
