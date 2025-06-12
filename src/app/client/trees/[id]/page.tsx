@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -13,10 +14,16 @@ import type { Tree, Species, TreeNote, TreeImage as TreeImageType } from '@/type
 import { useAuth } from '@/hooks/useAuth';
 import NotesSection from '@/components/client/NotesSection';
 import DiagnosisForm from '@/components/client/DiagnosisForm';
-import MapComponent from '@/components/common/MapComponent';
+// import MapComponent from '@/components/common/MapComponent'; // Removed static import
 import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const MapComponentWithNoSSR = dynamic(() => import('@/components/common/MapComponent'), {
+  ssr: false,
+  loading: () => <Skeleton className="w-full h-[256px]" />
+});
 
 // This would be an API call in a real app
 const getTreeById = async (id: string, userId: string): Promise<Tree | undefined> => {
@@ -180,7 +187,7 @@ export default function TreeDetailPage() {
                 <CardContent>
                   <p className="text-sm">Lat: {tree.location.latitude.toFixed(6)}, Lon: {tree.location.longitude.toFixed(6)}</p>
                   <div className="mt-3 rounded-md overflow-hidden">
-                     <MapComponent 
+                     <MapComponentWithNoSSR 
                         trees={[tree]} 
                         center={tree.location} 
                         zoom={15} 
