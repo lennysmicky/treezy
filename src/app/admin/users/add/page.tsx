@@ -28,7 +28,7 @@ const translations = {
     roleAdmin: "Admin",
     saveButton: "Save User",
     userAddedSuccessTitle: "User Added (Simulated)",
-    userAddedSuccessDescription: (email: string) => `User with email ${email} would be created.`,
+    userAddedSuccessDescription: (email: string, role: string) => `User with email ${email} and role ${role} would be created.`,
   },
   fr: {
     pageTitle: "Ajouter un Nouvel Utilisateur",
@@ -45,7 +45,7 @@ const translations = {
     roleAdmin: "Admin",
     saveButton: "Enregistrer l'Utilisateur",
     userAddedSuccessTitle: "Utilisateur Ajouté (Simulation)",
-    userAddedSuccessDescription: (email: string) => `L'utilisateur avec l'email ${email} serait créé.`,
+    userAddedSuccessDescription: (email: string, role: string) => `L'utilisateur avec l'email ${email} et le rôle ${role} serait créé.`,
   }
 };
 
@@ -57,22 +57,23 @@ export default function AdminAddUserPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'User' | 'Admin'>('User');
 
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = (key: keyof typeof translations.en, param1?: any, param2?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
     if (typeof translationValue === 'function') {
-      return translationValue(param);
+      return translationValue(param1, param2);
     }
     return translationValue || key.toString();
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Simulating user creation:", { name, email, role });
+    // In a real app, you'd send this data to your backend
+    console.log("Simulating user creation:", { name, email, role, password }); // Log password for demo, never in production
     toast({
       title: t('userAddedSuccessTitle'),
-      description: t('userAddedSuccessDescription', email),
+      description: t('userAddedSuccessDescription', email, role),
     });
     // Reset form (optional)
     setName('');
@@ -132,6 +133,7 @@ export default function AdminAddUserPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t('passwordPlaceholder')}
                 required
+                minLength={6} // Basic password length validation
               />
             </div>
             <div>
