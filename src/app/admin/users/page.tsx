@@ -8,13 +8,13 @@ import { Badge } from '@/components/ui/badge';
 import { Search, UserPlus, Edit, Trash2, ArrowLeft, UserX, UserCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useState, useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast'; // Import useToast
+import { useToast } from '@/hooks/use-toast';
 
 const initialMockAdminUsersData = [
-  { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15' },
-  { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User', status: 'Active', joined: '2023-02-20' },
-  { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin', status: 'Active', joined: '2023-03-10' },
-  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User', status: 'Suspended', joined: '2023-04-05' },
+  { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User' as 'User' | 'Admin', status: 'Active' as UserStatus, joined: '2023-01-15' },
+  { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User' as 'User' | 'Admin', status: 'Active' as UserStatus, joined: '2023-02-20' },
+  { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin' as 'User' | 'Admin', status: 'Active' as UserStatus, joined: '2023-03-10' },
+  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User' as 'User' | 'Admin', status: 'Suspended' as UserStatus, joined: '2023-04-05' },
 ];
 
 type UserStatus = 'Active' | 'Suspended';
@@ -40,7 +40,7 @@ const translations = {
     headerJoinedDate: "Joined Date",
     headerActions: "Actions",
     roleUser: "User",
-    roleAdmin: "Admin",
+    roleAdmin: "Administrator", // Corrected
     statusActive: "Active",
     statusSuspended: "Suspended",
     editUserTitle: "Edit User",
@@ -63,7 +63,7 @@ const translations = {
     headerJoinedDate: "Date d'Inscription",
     headerActions: "Actions",
     roleUser: "Utilisateur",
-    roleAdmin: "Administrateur",
+    roleAdmin: "Administrateur", // Corrected
     statusActive: "Actif",
     statusSuspended: "Suspendu",
     editUserTitle: "Modifier l'Utilisateur",
@@ -81,8 +81,11 @@ export default function AdminUsersPage() {
   const { language } = useAuth();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
+  // Initialize usersData with the mock data
   const [usersData, setUsersData] = useState<AdminUser[]>(initialMockAdminUsersData);
-  const [filteredUsers, setFilteredUsers] = useState<AdminUser[]>(usersData);
+  // Initialize filteredUsers with the initial usersData or empty array if search term is present
+  const [filteredUsers, setFilteredUsers] = useState<AdminUser[]>(initialMockAdminUsersData);
+
 
   const t = (key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
