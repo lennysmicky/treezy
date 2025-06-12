@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu, Languages } from 'lucide-react';
+import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu, Languages, MessageSquare } from 'lucide-react'; // Added MessageSquare
 import { usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetTrigger, SheetContent, SheetClose } from '@/components/ui/sheet';
@@ -21,6 +21,7 @@ const translations = {
     dashboard: "Dashboard",
     myTrees: "My Trees",
     statistics: "Statistics",
+    messages: "Messages", // Added
     admin: "Admin",
     profile: "Profile",
     logout: "Logout",
@@ -35,6 +36,7 @@ const translations = {
     dashboard: "Tableau de Bord",
     myTrees: "Mes Arbres",
     statistics: "Statistiques",
+    messages: "Messages", // Added
     admin: "Admin",
     profile: "Profil",
     logout: "Déconnexion",
@@ -83,7 +85,7 @@ const Header: FC = () => {
 
     const links = [];
 
-    if (pathname !== '/' && !user) { // Condition modifiée ici
+    if (!user && pathname !== '/') {
         links.push(
           <Button variant={commonButtonVariant} asChild key="home" className={commonLinkClass}>
             <Link href="/" className="flex items-center space-x-2">
@@ -111,7 +113,17 @@ const Header: FC = () => {
           </Link>
         </Button>
       );
+      if (!user.isAdmin) { // Only show Messages link to non-admin users
+        links.push(
+          <Button variant={commonButtonVariant} asChild key="messages" className={commonLinkClass}>
+            <Link href="/client/messages" className="flex items-center space-x-2">
+              <MessageSquare size={18} /> <span>{t('messages')}</span>
+            </Link>
+          </Button>
+        );
+      }
     }
+
 
     if (user?.isAdmin) {
       links.push(
@@ -136,7 +148,7 @@ const Header: FC = () => {
       );
     } else {
       if (
-        pathname !== '/' && // Déjà géré ci-dessus pour le lien Accueil
+        pathname !== '/' && 
         pathname !== '/auth/login' &&
         pathname !== '/auth/register' &&
         pathname !== '/auth/forgot-password'
@@ -159,10 +171,10 @@ const Header: FC = () => {
   };
 
   const renderNavigation = () => {
-    if (authLoading && isMobile === undefined) { // Show skeletons if auth or mobile check is loading
+    if (authLoading && isMobile === undefined) { 
       return (
         <div className="flex items-center space-x-2 md:space-x-4">
-          <Skeleton className="h-8 w-20 rounded-md" /> {/* Language selector skeleton */}
+          <Skeleton className="h-8 w-20 rounded-md" /> 
           <Skeleton className="h-8 w-16 rounded-md" />
           <Skeleton className="h-8 w-20 rounded-md hidden sm:block" />
         </div>
@@ -172,7 +184,7 @@ const Header: FC = () => {
     if (isMobile === undefined) {
       return (
          <>
-          <div className="h-10 w-40 hidden md:flex items-center space-x-2"> {/* Adjusted width for lang selector + button */}
+          <div className="h-10 w-40 hidden md:flex items-center space-x-2"> 
             <Skeleton className="h-8 w-20 rounded-md" />
             <Skeleton className="h-8 w-16 rounded-md" />
           </div>

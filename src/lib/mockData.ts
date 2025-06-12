@@ -1,6 +1,7 @@
 
 import type { Tree, Species, HealthStatus, TreeNote, TreeImage } from '@/types/plant';
 import type { User as AdminUserType } from '@/types/user'; // Renamed to avoid conflict
+import type { UserMessage } from '@/types/messaging'; // Added import
 
 export interface AdminUserForMock extends AdminUserType {
   status: 'Active' | 'Suspended';
@@ -149,3 +150,6 @@ export interface ReactivationRequest {
 }
 
 export let mockReactivationRequests: ReactivationRequest[] = [];
+
+// --- User Messages ---
+export let mockUserMessages: UserMessage[] = [];
