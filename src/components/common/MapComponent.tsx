@@ -58,15 +58,37 @@ const MapComponent: FC<MapComponentProps> = ({ trees, center, zoom, interactive 
               {placeholderText}
             </p>
           </div>
-          {/* Example of how tree markers could be hinted if the map was real */}
+
+          {/* Decorative pins for homepage or when no specific trees are passed in display mode */}
+          {!trees && !interactive && (
+            <>
+              <div
+                className="absolute w-3 h-3 bg-accent rounded-full border-2 border-white pointer-events-none shadow-md"
+                style={{ left: '25%', top: '40%' }}
+                title="Point d'intérêt A"
+              />
+              <div
+                className="absolute w-3 h-3 bg-accent rounded-full border-2 border-white pointer-events-none shadow-md"
+                style={{ left: '50%', top: '60%' }}
+                title="Point d'intérêt B"
+              />
+              <div
+                className="absolute w-3 h-3 bg-accent rounded-full border-2 border-white pointer-events-none shadow-md"
+                style={{ left: '70%', top: '30%' }}
+                title="Point d'intérêt C"
+              />
+            </>
+          )}
+
+          {/* Specific tree markers */}
           {trees && !interactive && trees.map((tree, index) => (
             <div
               key={tree.id}
-              className="absolute w-3 h-3 bg-primary rounded-full border-2 border-white pointer-events-none"
+              className="absolute w-3 h-3 bg-primary rounded-full border-2 border-white pointer-events-none shadow-md"
               style={{
                 // Dummy positioning - adjust if needed for better visual representation
-                left: `${(10 + (index * 15)) % 80 + 10}%`,
-                top: `${(15 + (index * 20)) % 70 + 15}%`
+                left: `${(10 + (index * 20)) % 80 + 10}%`, // Increased spacing
+                top: `${(15 + (index * 25)) % 70 + 15}%`   // Increased spacing
               }}
               title={tree.name || `Tree ${tree.id}`}
             />
