@@ -18,24 +18,24 @@ const Header: FC = () => {
         <nav className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
           <Button variant="ghost" asChild>
             <Link href="/" className="flex items-center space-x-1">
-              <Home size={18} /> <span className="hidden md:inline">Home</span>
+              <Home size={18} /> <span className="ml-1">Home</span>
             </Link>
           </Button>
           {user && (
             <>
               <Button variant="ghost" asChild>
                 <Link href="/client/dashboard" className="flex items-center space-x-1">
-                  <BarChart3 size={18} /> <span className="hidden md:inline">Dashboard</span>
+                  <BarChart3 size={18} /> <span className="ml-1">Dashboard</span>
                 </Link>
               </Button>
               <Button variant="ghost" asChild>
                 <Link href="/client/trees" className="flex items-center space-x-1">
-                  <Leaf size={18} /> <span className="hidden md:inline">My Trees</span>
+                  <Leaf size={18} /> <span className="ml-1">My Trees</span>
                 </Link>
               </Button>
               <Button variant="ghost" asChild>
                 <Link href="/client/statistics" className="flex items-center space-x-1">
-                  <ClipboardList size={18} /> <span className="hidden md:inline">Statistics</span>
+                  <ClipboardList size={18} /> <span className="ml-1">Statistics</span>
                 </Link>
               </Button>
             </>
@@ -43,7 +43,7 @@ const Header: FC = () => {
           {user?.isAdmin && (
              <Button variant="ghost" asChild>
                 <Link href="/admin/dashboard" className="flex items-center space-x-1">
-                  <ShieldCheck size={18} /> <span className="hidden md:inline">Admin</span>
+                  <ShieldCheck size={18} /> <span className="ml-1">Admin</span>
                 </Link>
               </Button>
           )}
@@ -51,17 +51,17 @@ const Header: FC = () => {
             <>
               <Button variant="ghost" asChild>
                 <Link href="/client/profile" className="flex items-center space-x-1">
-                  <UserCircle size={18} /> <span className="hidden md:inline">Profile</span>
+                  <UserCircle size={18} /> <span className="ml-1">Profile</span>
                 </Link>
               </Button>
               <Button variant="ghost" onClick={logout} className="flex items-center space-x-1">
-                <LogOut size={18} /> <span className="hidden md:inline">Logout</span>
+                <LogOut size={18} /> <span className="ml-1">Logout</span>
               </Button>
             </>
           ) : (
             <Button variant="default" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
               <Link href="/auth/login" className="flex items-center space-x-1">
-                <LogIn size={18} /> <span>Login</span>
+                <LogIn size={18} /> <span className="ml-1">Login</span>
               </Link>
             </Button>
           )}
