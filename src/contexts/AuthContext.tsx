@@ -9,6 +9,8 @@ interface AuthContextType {
   login: (userData: User) => void;
   logout: () => void;
   loading: boolean;
+  language: string; // 'en' or 'fr'
+  setLanguage: (lang: string) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -16,13 +18,20 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [language, setLanguageState] = useState('en'); // Default to English
   const router = useRouter();
 
   useEffect(() => {
-    // Simulate checking for a logged-in user (e.g., from localStorage)
     const storedUser = localStorage.getItem('arborealUser');
     if (storedUser) {
       setUser(JSON.parse(storedUser));
+    }
+    const storedLanguage = localStorage.getItem('myTreeLanguage');
+    if (storedLanguage && ['en', 'fr'].includes(storedLanguage)) {
+      setLanguageState(storedLanguage);
+    } else {
+      // Set default language in localStorage if not already set
+      localStorage.setItem('myTreeLanguage', 'en');
     }
     setLoading(false);
   }, []);
@@ -30,7 +39,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = (userData: User) => {
     localStorage.setItem('arborealUser', JSON.stringify(userData));
     setUser(userData);
-    // Redirect to dashboard or intended page after login
     router.push(userData.isAdmin ? '/admin/dashboard' : '/client/dashboard');
   };
 
@@ -40,8 +48,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     router.push('/auth/login');
   };
 
+  const setLanguage = (lang: string) => {
+    if (['en', 'fr'].includes(lang)) {
+      localStorage.setItem('myTreeLanguage', lang);
+      setLanguageState(lang);
+       // Optionally, force a re-render or reload if needed, though context update should suffice
+      // router.refresh(); // This might be too disruptive
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading, language, setLanguage }}>
       {children}
     </AuthContext.Provider>
   );

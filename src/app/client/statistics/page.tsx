@@ -6,15 +6,73 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { mockTrees, mockSpecies } from '@/lib/mockData';
-import type { Tree, Species, TreeNote, HealthStatus } from '@/types/plant';
+import type { Tree, Species, TreeNote, HealthStatus as HealthStatusType } from '@/types/plant'; // Renamed HealthStatus import
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, ClipboardList, CheckCircle } from 'lucide-react';
 import { useMemo } from 'react';
 import { HealthStatus as HealthStatusEnum } from '@/types/plant';
 
+const translations = {
+  en: {
+    pageTitle: "My Tree Statistics",
+    loading: "Loading statistics...",
+    loginPrompt: "Please log in to view statistics.",
+    loginButton: "Login",
+    noTreesTitle: "My Tree Statistics",
+    noTreesDescription: "You haven't added any trees yet. Add some trees to see statistics.",
+    addFirstTreeButton: "Add Your First Tree",
+    growthObservationsTitle: "Growth Observations",
+    growthObservationsDescription: "Recent notes related to your trees' growth.",
+    noGrowthNotes: "No growth-related notes found.",
+    healthBySpeciesTitle: "Health by Species",
+    healthBySpeciesDescription: "Health status breakdown for each tree species you track.",
+    noSpeciesData: "No species data to display.",
+    maintenanceLogTitle: "Maintenance Log",
+    maintenanceLogDescription: "Recent maintenance activities inferred from your notes.",
+    noMaintenanceNotes: "No maintenance-related notes found. Try adding notes with keywords like 'pruned', 'fertilized', 'watered'.",
+    healthy: "Healthy",
+    requiresAttention: "Requires Attention",
+    diseased: "Diseased",
+    unknown: "Unknown",
+    treeLinkPrompt: (treeName: string) => `Tree: ${treeName}`,
+  },
+  fr: {
+    pageTitle: "Statistiques de My Tree",
+    loading: "Chargement des statistiques...",
+    loginPrompt: "Veuillez vous connecter pour voir les statistiques.",
+    loginButton: "Connexion",
+    noTreesTitle: "Statistiques de My Tree",
+    noTreesDescription: "Vous n'avez pas encore ajouté d'arbres. Ajoutez des arbres pour voir les statistiques.",
+    addFirstTreeButton: "Ajoutez Votre Premier Arbre",
+    growthObservationsTitle: "Observations de Croissance",
+    growthObservationsDescription: "Notes récentes relatives à la croissance de vos arbres.",
+    noGrowthNotes: "Aucune note relative à la croissance trouvée.",
+    healthBySpeciesTitle: "Santé par Espèce",
+    healthBySpeciesDescription: "Répartition de l'état de santé pour chaque espèce d'arbre que vous suivez.",
+    noSpeciesData: "Aucune donnée d'espèce à afficher.",
+    maintenanceLogTitle: "Journal de Maintenance",
+    maintenanceLogDescription: "Activités de maintenance récentes déduites de vos notes.",
+    noMaintenanceNotes: "Aucune note relative à la maintenance trouvée. Essayez d'ajouter des notes avec des mots-clés comme 'taillé', 'fertilisé', 'arrosé'.",
+    healthy: "Sain",
+    requiresAttention: "Nécessite Attention",
+    diseased: "Malade",
+    unknown: "Inconnu",
+    treeLinkPrompt: (treeName: string) => `Arbre : ${treeName}`,
+  }
+};
+
 
 export default function ClientStatisticsPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, language } = useAuth();
+
+  const t = (key: keyof typeof translations.en, param?: any) => {
+    const translationSet = translations[language as 'en' | 'fr'] || translations.en;
+    const translation = translationSet[key];
+    if (typeof translation === 'function') {
+      return translation(param);
+    }
+    return translation || key.toString();
+  };
 
   const userTrees = useMemo(() => {
     if (!user) return [];
@@ -25,7 +83,7 @@ export default function ClientStatisticsPage() {
     const notes: Array<{ treeName: string; noteText: string; noteDate: string; treeId: string }> = [];
     userTrees.forEach(tree => {
       tree.notes?.forEach(note => {
-        if (note.text.toLowerCase().includes('growth') || note.text.toLowerCase().includes('grew')) {
+        if (note.text.toLowerCase().includes('growth') || note.text.toLowerCase().includes('grew') || note.text.toLowerCase().includes('croissance')) {
           notes.push({ treeName: tree.name, noteText: note.text, noteDate: note.createdAt, treeId: tree.id });
         }
       });
@@ -34,7 +92,7 @@ export default function ClientStatisticsPage() {
   }, [userTrees]);
 
   const healthBySpeciesData = useMemo(() => {
-    const speciesHealth: Record<string, Record<HealthStatus, number>> = {};
+    const speciesHealth: Record<string, Record<HealthStatusType, number>> = {};
     userTrees.forEach(tree => {
       const speciesInfo = mockSpecies.find(s => s.scientificName === tree.species);
       const speciesName = speciesInfo?.commonName || tree.species;
@@ -56,7 +114,7 @@ export default function ClientStatisticsPage() {
     }));
   }, [userTrees]);
 
-  const healthColors: Record<HealthStatus, string> = {
+  const healthColors: Record<HealthStatusType, string> = {
     [HealthStatusEnum.Healthy]: 'hsl(var(--chart-1))',
     [HealthStatusEnum.RequiresAttention]: 'hsl(var(--chart-4))',
     [HealthStatusEnum.Diseased]: 'hsl(var(--chart-5))',
@@ -76,12 +134,12 @@ export default function ClientStatisticsPage() {
     return activities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [userTrees]);
 
-  if (authLoading) return <div className="text-center py-10">Loading statistics...</div>;
+  if (authLoading) return <div className="text-center py-10">{t('loading')}</div>;
   if (!user) {
     return (
       <div className="text-center py-10">
-        <p className="mb-4">Please log in to view statistics.</p>
-        <Button asChild><Link href="/auth/login">Login</Link></Button>
+        <p className="mb-4">{t('loginPrompt')}</p>
+        <Button asChild><Link href="/auth/login">{t('loginButton')}</Link></Button>
       </div>
     );
   }
@@ -89,10 +147,10 @@ export default function ClientStatisticsPage() {
   if (userTrees.length === 0) {
     return (
       <div className="space-y-8 text-center py-10">
-        <h1 className="text-3xl font-bold font-headline">My Tree Statistics</h1>
-        <p className="text-muted-foreground mt-4">You haven't added any trees yet. Add some trees to see statistics.</p>
+        <h1 className="text-3xl font-bold font-headline">{t('noTreesTitle')}</h1>
+        <p className="text-muted-foreground mt-4">{t('noTreesDescription')}</p>
         <Button asChild className="mt-6 bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Link href="/client/trees/add">Add Your First Tree</Link>
+            <Link href="/client/trees/add">{t('addFirstTreeButton')}</Link>
         </Button>
       </div>
     );
@@ -100,12 +158,12 @@ export default function ClientStatisticsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold font-headline">My Tree Statistics</h1>
+      <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
 
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline"><TrendingUp className="text-primary h-6 w-6" /> Observations de Croissance</CardTitle>
-          <CardDescription>Notes récentes relatives à la croissance de vos arbres.</CardDescription>
+          <CardTitle className="flex items-center gap-2 font-headline"><TrendingUp className="text-primary h-6 w-6" /> {t('growthObservationsTitle')}</CardTitle>
+          <CardDescription>{t('growthObservationsDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
           {growthNotes.length > 0 ? (
@@ -118,14 +176,14 @@ export default function ClientStatisticsPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-muted-foreground py-4 text-center">Aucune note relative à la croissance trouvée.</p>}
+          ) : <p className="text-muted-foreground py-4 text-center">{t('noGrowthNotes')}</p>}
         </CardContent>
       </Card>
 
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline"><CheckCircle className="text-primary h-6 w-6" /> Santé par Espèce</CardTitle>
-          <CardDescription>Répartition de l'état de santé pour chaque espèce d'arbre que vous suivez.</CardDescription>
+          <CardTitle className="flex items-center gap-2 font-headline"><CheckCircle className="text-primary h-6 w-6" /> {t('healthBySpeciesTitle')}</CardTitle>
+          <CardDescription>{t('healthBySpeciesDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="h-[400px] pt-6">
           {healthBySpeciesData.length > 0 ? (
@@ -136,20 +194,20 @@ export default function ClientStatisticsPage() {
                 <YAxis type="category" dataKey="name" width={120} interval={0} tick={{fontSize: 12}}/>
                 <Tooltip />
                 <Legend wrapperStyle={{fontSize: "12px"}}/>
-                <Bar dataKey={HealthStatusEnum.Healthy} stackId="a" fill={healthColors[HealthStatusEnum.Healthy]} name="Sain" />
-                <Bar dataKey={HealthStatusEnum.RequiresAttention} stackId="a" fill={healthColors[HealthStatusEnum.RequiresAttention]} name="Nécessite Attention" />
-                <Bar dataKey={HealthStatusEnum.Diseased} stackId="a" fill={healthColors[HealthStatusEnum.Diseased]} name="Malade" />
-                <Bar dataKey={HealthStatusEnum.Unknown} stackId="a" fill={healthColors[HealthStatusEnum.Unknown]} name="Inconnu" />
+                <Bar dataKey={HealthStatusEnum.Healthy} stackId="a" fill={healthColors[HealthStatusEnum.Healthy]} name={t('healthy')} />
+                <Bar dataKey={HealthStatusEnum.RequiresAttention} stackId="a" fill={healthColors[HealthStatusEnum.RequiresAttention]} name={t('requiresAttention')} />
+                <Bar dataKey={HealthStatusEnum.Diseased} stackId="a" fill={healthColors[HealthStatusEnum.Diseased]} name={t('diseased')} />
+                <Bar dataKey={HealthStatusEnum.Unknown} stackId="a" fill={healthColors[HealthStatusEnum.Unknown]} name={t('unknown')} />
               </BarChart>
             </ResponsiveContainer>
-          ) : <p className="text-muted-foreground py-4 text-center">Aucune donnée d'espèce à afficher.</p>}
+          ) : <p className="text-muted-foreground py-4 text-center">{t('noSpeciesData')}</p>}
         </CardContent>
       </Card>
 
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-headline"><ClipboardList className="text-primary h-6 w-6" /> Journal de Maintenance</CardTitle>
-          <CardDescription>Activités de maintenance récentes déduites de vos notes.</CardDescription>
+          <CardTitle className="flex items-center gap-2 font-headline"><ClipboardList className="text-primary h-6 w-6" /> {t('maintenanceLogTitle')}</CardTitle>
+          <CardDescription>{t('maintenanceLogDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
           {maintenanceActivities.length > 0 ? (
@@ -162,10 +220,9 @@ export default function ClientStatisticsPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-muted-foreground py-4 text-center">Aucune note relative à la maintenance trouvée. Essayez d'ajouter des notes avec des mots-clés comme 'taillé', 'fertilisé', 'arrosé'.</p>}
+          ) : <p className="text-muted-foreground py-4 text-center">{t('noMaintenanceNotes')}</p>}
         </CardContent>
       </Card>
     </div>
   );
 }
-

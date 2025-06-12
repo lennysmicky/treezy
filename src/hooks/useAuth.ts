@@ -8,5 +8,7 @@ export const useAuth = () => {
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
+  // Ensure setLanguage is always defined, even if it's a no-op initially
+  // However, with the context structure, it should always be provided.
   return context;
 };

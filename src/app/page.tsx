@@ -1,66 +1,117 @@
+
+'use client'; // Required for using hooks like useAuth
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import MapComponent from '@/components/common/MapComponent'; // Will be created
+import MapComponent from '@/components/common/MapComponent'; 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth'; // Import useAuth
+
+const translations = {
+  en: {
+    welcomeTitle: "Welcome to My Tree",
+    welcomeSubtitle: "Your personal digital companion for tracking, understanding, and nurturing the trees around you.",
+    getStarted: "Get Started",
+    exploreFeatures: "Explore Features",
+    trackVisuallyTitle: "Track Your Trees Visually",
+    mapPlaceholder: "(Placeholder: Interactive map displaying tree locations will appear here)",
+    featureRecordsTitle: "Detailed Tree Records",
+    featureRecordsDesc: "Log species, age, health status, and location for every tree you care about.",
+    featureUploadsTitle: "Image Uploads & Notes",
+    featureUploadsDesc: "Visually track growth and document observations with image uploads and notes.",
+    featureAiDiagnosisTitle: "AI-Powered Diagnosis",
+    featureAiDiagnosisDesc: "Get insights into potential tree health issues and care tips using our AI.",
+    featureCareTitle: "Personalized Care",
+    featureCareDesc: "Receive tailored advice to help your trees thrive.",
+    readyToGrowTitle: "Ready to Grow With Us?",
+    readyToGrowSubtitle: "Join My Tree today and become a better steward of your green companions.",
+    createAccount: "Create Your Free Account",
+  },
+  fr: {
+    welcomeTitle: "Bienvenue sur My Tree",
+    welcomeSubtitle: "Votre compagnon numérique personnel pour suivre, comprendre et entretenir les arbres qui vous entourent.",
+    getStarted: "Commencer",
+    exploreFeatures: "Découvrir les Fonctionnalités",
+    trackVisuallyTitle: "Suivez vos Arbres Visuellement",
+    mapPlaceholder: "(Espace réservé : Une carte interactive affichant l'emplacement des arbres apparaîtra ici)",
+    featureRecordsTitle: "Dossiers Détaillés des Arbres",
+    featureRecordsDesc: "Enregistrez l'espèce, l'âge, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
+    featureUploadsTitle: "Téléchargements d'Images & Notes",
+    featureUploadsDesc: "Suivez visuellement la croissance et documentez les observations avec des images et des notes.",
+    featureAiDiagnosisTitle: "Diagnostic par IA",
+    featureAiDiagnosisDesc: "Obtenez des informations sur les problèmes de santé potentiels des arbres et des conseils d'entretien grâce à notre IA.",
+    featureCareTitle: "Soins Personnalisés",
+    featureCareDesc: "Recevez des conseils sur mesure pour aider vos arbres à prospérer.",
+    readyToGrowTitle: "Prêt à Grandir Avec Nous ?",
+    readyToGrowSubtitle: "Rejoignez My Tree aujourd'hui et devenez un meilleur gardien de vos compagnons verts.",
+    createAccount: "Créez Votre Compte Gratuit",
+  }
+};
 
 export default function HomePage() {
+  const { language } = useAuth(); // Get language from context
+
+  const t = (key: keyof typeof translations.en) => {
+    return translations[language as 'en' | 'fr']?.[key] || translations.en[key];
+  };
+
   return (
     <div className="space-y-12">
       <section className="text-center py-12 bg-gradient-to-br from-primary/10 via-background to-accent/10 rounded-lg shadow-lg">
-        <h1 className="text-5xl font-bold text-primary mb-4">Welcome to My Tree</h1>
+        <h1 className="text-5xl font-bold text-primary mb-4">{t('welcomeTitle')}</h1>
         <p className="text-xl text-foreground/80 mb-8 max-w-2xl mx-auto">
-          Your personal digital companion for tracking, understanding, and nurturing the trees around you.
+          {t('welcomeSubtitle')}
         </p>
         <div className="space-x-4">
           <Button size="lg" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Link href="/auth/register">Get Started</Link>
+            <Link href="/auth/register">{t('getStarted')}</Link>
           </Button>
           <Button size="lg" variant="outline" asChild className="border-primary text-primary hover:bg-primary/10">
-            <Link href="/client/trees">Explore Features</Link>
+            <Link href="/client/trees">{t('exploreFeatures')}</Link>
           </Button>
         </div>
       </section>
 
       <section>
-        <h2 className="text-3xl font-semibold text-center mb-8">Track Your Trees Visually</h2>
+        <h2 className="text-3xl font-semibold text-center mb-8">{t('trackVisuallyTitle')}</h2>
         <MapComponent />
         <p className="text-center mt-4 text-muted-foreground">
-          (Placeholder: Interactive map displaying tree locations will appear here)
+          {t('mapPlaceholder')}
         </p>
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
         <FeatureCard
           icon={<Leaf className="w-10 h-10 text-primary" />}
-          title="Detailed Tree Records"
-          description="Log species, age, health status, and location for every tree you care about."
+          title={t('featureRecordsTitle')}
+          description={t('featureRecordsDesc')}
         />
         <FeatureCard
           icon={<UploadCloud className="w-10 h-10 text-primary" />}
-          title="Image Uploads & Notes"
-          description="Visually track growth and document observations with image uploads and notes."
+          title={t('featureUploadsTitle')}
+          description={t('featureUploadsDesc')}
         />
         <FeatureCard
           icon={<BrainCircuit className="w-10 h-10 text-primary" />}
-          title="AI-Powered Diagnosis"
-          description="Get insights into potential tree health issues and care tips using our AI."
+          title={t('featureAiDiagnosisTitle')}
+          description={t('featureAiDiagnosisDesc')}
         />
         <FeatureCard
           icon={<CheckCircle className="w-10 h-10 text-primary" />}
-          title="Personalized Care"
-          description="Receive tailored advice to help your trees thrive."
+          title={t('featureCareTitle')}
+          description={t('featureCareDesc')}
         />
       </section>
 
       <section className="text-center py-10">
-        <h2 className="text-3xl font-semibold mb-4">Ready to Grow With Us?</h2>
+        <h2 className="text-3xl font-semibold mb-4">{t('readyToGrowTitle')}</h2>
         <p className="text-lg text-foreground/80 mb-6 max-w-xl mx-auto">
-          Join My Tree today and become a better steward of your green companions.
+          {t('readyToGrowSubtitle')}
         </p>
         <Button size="lg" asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
-          <Link href="/auth/register">Create Your Free Account</Link>
+          <Link href="/auth/register">{t('createAccount')}</Link>
         </Button>
       </section>
     </div>
