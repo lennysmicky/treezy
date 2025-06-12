@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Mail, Send, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { mockReactivationRequests, type ReactivationRequest } from '@/lib/mockData';
 
 const translations = {
   en: {
@@ -23,7 +24,7 @@ const translations = {
     messagePlaceholder: "Please explain why your account should be reactivated...",
     sendRequestButton: "Send Reactivation Request",
     backToLoginLink: "Back to Login",
-    requestSentTitle: "Request Sent (Simulated)",
+    requestSentTitle: "Request Sent",
     requestSentDescription: "Your reactivation request has been sent. Administration will review it shortly.",
     errorMessage: "Please fill in all fields.",
     emailValidationError: "Please enter a valid email address.",
@@ -37,7 +38,7 @@ const translations = {
     messagePlaceholder: "Veuillez expliquer pourquoi votre compte devrait être réactivé...",
     sendRequestButton: "Envoyer la Demande de Réactivation",
     backToLoginLink: "Retour à la Connexion",
-    requestSentTitle: "Demande Envoyée (Simulation)",
+    requestSentTitle: "Demande Envoyée",
     requestSentDescription: "Votre demande de réactivation a été envoyée. L'administration l'examinera sous peu.",
     errorMessage: "Veuillez remplir tous les champs.",
     emailValidationError: "Veuillez entrer une adresse e-mail valide.",
@@ -69,8 +70,19 @@ export default function RequestReactivationPage() {
       return;
     }
 
-    // Simulate sending request
-    console.log("Reactivation Request:", { email, message });
+    // Simulate sending request by adding to mockData
+    const newRequest: ReactivationRequest = {
+      id: Date.now().toString(),
+      email,
+      message,
+      requestedAt: new Date().toISOString(),
+      status: 'pending',
+    };
+    mockReactivationRequests.push(newRequest);
+    console.log("Reactivation Request added to mockData:", newRequest);
+    console.log("Current mockReactivationRequests:", mockReactivationRequests);
+
+
     toast({
       title: t('requestSentTitle'),
       description: t('requestSentDescription'),

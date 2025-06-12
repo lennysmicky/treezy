@@ -4,7 +4,9 @@ import { useAuth } from '@/hooks/useAuth';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Users, TreePine, ListChecks, BarChart3 } from 'lucide-react';
+import { Users, TreePine, ListChecks, BarChart3, MailWarning } from 'lucide-react';
+import { mockReactivationRequests } from '@/lib/mockData'; // Import mock data
+import { useMemo } from 'react'; // Import useMemo
 
 const translations = {
   en: {
@@ -18,6 +20,7 @@ const translations = {
     statTotalTreesTracked: "Total Trees Tracked",
     statSpeciesManaged: "Species Managed",
     statPendingReports: "Pending Reports",
+    statPendingReactivation: "Pending Reactivations",
     viewDetailsLink: "View Details",
     recentActivityTitle: "Recent Activity",
     recentActivityPlaceholder: "Placeholder for recent platform activity.",
@@ -31,6 +34,7 @@ const translations = {
     manageTreesButton: "Manage Trees",
     manageSpeciesButton: "Manage Species",
     addNewSpeciesButton: "Add New Species",
+    manageReactivationRequestsButton: "Manage Reactivation Requests",
   },
   fr: {
     loading: "Chargement du tableau de bord administrateur...",
@@ -43,6 +47,7 @@ const translations = {
     statTotalTreesTracked: "Total Arbres Suivis",
     statSpeciesManaged: "Espèces Gérées",
     statPendingReports: "Rapports en Attente",
+    statPendingReactivation: "Réactivations en Attente",
     viewDetailsLink: "Voir les Détails",
     recentActivityTitle: "Activité Récente",
     recentActivityPlaceholder: "Espace réservé pour l'activité récente de la plateforme.",
@@ -56,6 +61,7 @@ const translations = {
     manageTreesButton: "Gérer les Arbres",
     manageSpeciesButton: "Gérer les Espèces",
     addNewSpeciesButton: "Ajouter une Nouvelle Espèce",
+    manageReactivationRequestsButton: "Gérer les Demandes de Réactivation",
   }
 };
 
@@ -71,6 +77,11 @@ export default function AdminDashboardPage() {
     }
     return translationValue || key.toString();
   };
+  
+  // Calculate pending reactivations
+  const pendingReactivationCount = useMemo(() => {
+    return mockReactivationRequests.filter(req => req.status === 'pending').length;
+  }, []); // mockReactivationRequests might change if we simulate updates elsewhere
 
   if (loading) return <p>{t('loading')}</p>;
   if (!user || !user.isAdmin) {
@@ -88,6 +99,7 @@ export default function AdminDashboardPage() {
     { title: t('statTotalTreesTracked'), value: "876", icon: <TreePine className="w-6 h-6 text-primary" />, href: "/admin/trees" },
     { title: t('statSpeciesManaged'), value: "42", icon: <ListChecks className="w-6 h-6 text-primary" />, href: "/admin/species" },
     { title: t('statPendingReports'), value: "3", icon: <BarChart3 className="w-6 h-6 text-primary" />, href: "/admin/reports" },
+    { title: t('statPendingReactivation'), value: pendingReactivationCount.toString(), icon: <MailWarning className="w-6 h-6 text-primary" />, href: "/admin/reactivation-requests" },
   ];
 
 
@@ -96,7 +108,7 @@ export default function AdminDashboardPage() {
       <h1 className="text-3xl font-bold font-headline">{t('adminDashboardTitle')}</h1>
       <p className="text-muted-foreground">{t('overviewSubtitle')}</p>
       
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-6"> {/* Adjusted for 5 stats */}
         {stats.map(stat => (
           <Card key={stat.title} className="shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -138,6 +150,7 @@ export default function AdminDashboardPage() {
             <Button variant="outline" asChild><Link href="/admin/trees">{t('manageTreesButton')}</Link></Button>
             <Button variant="outline" asChild><Link href="/admin/species">{t('manageSpeciesButton')}</Link></Button>
             <Button variant="outline" asChild><Link href="/admin/species/add">{t('addNewSpeciesButton')}</Link></Button>
+            <Button variant="outline" asChild><Link href="/admin/reactivation-requests">{t('manageReactivationRequestsButton')}</Link></Button>
           </CardContent>
         </Card>
       </div>

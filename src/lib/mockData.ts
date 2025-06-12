@@ -1,3 +1,4 @@
+
 import type { Tree, Species, HealthStatus, TreeNote, TreeImage } from '@/types/plant';
 import type { User as AdminUserType } from '@/types/user'; // Renamed to avoid conflict
 
@@ -137,3 +138,14 @@ mockTrees.forEach(tree => {
     });
   }
 });
+
+// --- Reactivation Requests ---
+export interface ReactivationRequest {
+  id: string;
+  email: string;
+  message: string;
+  requestedAt: string; // ISO date string
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+export let mockReactivationRequests: ReactivationRequest[] = [];
