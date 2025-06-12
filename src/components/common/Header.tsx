@@ -102,7 +102,7 @@ const Header: FC = () => {
             </Button>
           </>
         ) : (
-          pathname !== '/auth/login' && ( // Hide Login button if on login page
+          pathname !== '/auth/login' && pathname !== '/auth/forgot-password' && ( // Hide Login button if on login or forgot password page
             <Button variant="default" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
               <Link href="/auth/login" className="flex items-center space-x-1">
                 <LogIn size={18} /> <span className="ml-1 hidden sm:inline">{t('login')}</span>
