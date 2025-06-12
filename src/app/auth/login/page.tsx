@@ -23,7 +23,7 @@ const translations = {
     loginButton: "Login",
     noAccountPrompt: "Don't have an account?",
     signUpLink: "Sign up",
-    errorMessage: 'Invalid credentials. Try user@example.com or admin@example.com with password "password".'
+    errorMessage: "Invalid email or password."
   },
   fr: {
     title: "Connexion à My Tree",
@@ -36,7 +36,7 @@ const translations = {
     loginButton: "Se connecter",
     noAccountPrompt: "Vous n'avez pas de compte ?",
     signUpLink: "S'inscrire",
-    errorMessage: 'Identifiants invalides. Essayez user@example.com ou admin@example.com avec le mot de passe "password".'
+    errorMessage: "Email ou mot de passe invalide."
   }
 };
 
