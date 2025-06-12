@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useParams } from 'next/navigation'; // Import useParams
 
 const translations = {
   en: {
@@ -18,8 +19,10 @@ const translations = {
   }
 };
 
-export default function AdminUserDetailPage({ params }: { params: { id: string } }) {
+export default function AdminUserDetailPage() {
+  const params = useParams<{ id: string }>(); // Use useParams hook
   const { language } = useAuth();
+
   const t = (key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
@@ -30,6 +33,8 @@ export default function AdminUserDetailPage({ params }: { params: { id: string }
     return translationValue || key.toString();
   };
 
+  const id = params.id; // Get id from the hook's result
+
   return (
     <div className="space-y-6">
         <div className="flex items-center gap-4">
@@ -38,10 +43,10 @@ export default function AdminUserDetailPage({ params }: { params: { id: string }
                 <ArrowLeft className="h-4 w-4"/>
             </Link>
          </Button>
-         <h1 className="text-2xl font-bold font-headline">{t('pageTitle', params.id)}</h1>
+         <h1 className="text-2xl font-bold font-headline">{t('pageTitle', id)}</h1>
         </div>
       <p className="text-muted-foreground">{t('placeholderText')}</p>
-      <p>{t('detailsText', params.id)}</p>
+      <p>{t('detailsText', id)}</p>
     </div>
   );
 }
