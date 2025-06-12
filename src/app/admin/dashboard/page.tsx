@@ -80,7 +80,11 @@ export default function AdminDashboardPage() {
   
   // Calculate pending reactivations
   const pendingReactivationCount = useMemo(() => {
-    return mockReactivationRequests.filter(req => req.status === 'pending').length;
+    // Ensure mockReactivationRequests is an array before filtering
+    if (Array.isArray(mockReactivationRequests)) {
+      return mockReactivationRequests.filter(req => req.status === 'pending').length;
+    }
+    return 0; // Default to 0 if it's not an array for some reason
   }, []); // mockReactivationRequests might change if we simulate updates elsewhere
 
   if (loading) return <p>{t('loading')}</p>;
