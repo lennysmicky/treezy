@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -7,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Bell, Palette, Lock, Trash2 } from 'lucide-react';
+import { Bell, Palette, Lock, Trash2, Languages } from 'lucide-react'; // Added Languages icon
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -19,37 +20,34 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"; // Added Select components
+import React, { useState, useEffect } from 'react';
 
 export default function ClientSettingsPage() {
   const { user, loading: authLoading, logout } = useAuth();
   const { toast } = useToast();
 
-  // Example state for settings
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [darkMode, setDarkMode] = useState(false); // Assuming a way to toggle dark mode globally
-
-  const handleSaveChanges = () => {
-    // Simulate saving settings
-    console.log("Settings saved:", { notificationsEnabled, darkMode });
-    toast({ title: "Settings Saved", description: "Your preferences have been updated." });
-  };
-  
-  const handleDeleteAccount = () => {
-    // Simulate account deletion
-    console.log("Account deletion initiated for user:", user?.id);
-    toast({ title: "Account Deletion Requested", description: "Your account deletion process has started.", variant: "destructive" });
-    logout(); // Log out user after deletion
-  };
-
+  const [darkMode, setDarkMode] = useState(false);
+  const [language, setLanguage] = useState('en'); // Default to English
 
   useEffect(() => {
-    // Load settings from localStorage or backend
     const storedDarkMode = localStorage.getItem('darkMode') === 'true';
     setDarkMode(storedDarkMode);
-    // Apply dark mode class to html element
     document.documentElement.classList.toggle('dark', storedDarkMode);
+
+    const storedLanguage = localStorage.getItem('myTreeLanguage');
+    if (storedLanguage) {
+      setLanguage(storedLanguage);
+    }
+    // Note: Actual language switching logic (i18n) is not implemented in this prototype.
   }, []);
 
   const toggleDarkMode = (checked: boolean) => {
@@ -58,6 +56,29 @@ export default function ClientSettingsPage() {
     document.documentElement.classList.toggle('dark', checked);
   };
 
+  const handleLanguageChange = (newLang: string) => {
+    setLanguage(newLang);
+    localStorage.setItem('myTreeLanguage', newLang);
+    toast({ 
+      title: "Language Preference Updated", 
+      description: `Language set to ${newLang === 'fr' ? 'Français' : 'English'}. This is a prototype, content is not translated.` 
+    });
+    // In a real app, you would trigger i18n context update or reload.
+  };
+
+  const handleSaveChanges = () => {
+    // Simulate saving settings that require explicit save action
+    // Currently, only notifications falls into this category if it were more complex.
+    // Dark mode and language are applied immediately.
+    console.log("Settings saved (Notifications):", { notificationsEnabled });
+    toast({ title: "Settings Saved", description: "Your notification preferences have been updated." });
+  };
+  
+  const handleDeleteAccount = () => {
+    console.log("Account deletion initiated for user:", user?.id);
+    toast({ title: "Account Deletion Requested", description: "Your account deletion process has started.", variant: "destructive" });
+    logout(); 
+  };
 
   if (authLoading) {
     return <div className="text-center py-10">Loading settings...</div>;
@@ -93,6 +114,21 @@ export default function ClientSettingsPage() {
               <Switch id="dark-mode" checked={darkMode} onCheckedChange={toggleDarkMode} />
               <Label htmlFor="dark-mode">Enable Dark Mode</Label>
             </div>
+          </SettingItem>
+
+          <SettingItem icon={<Languages className="text-primary"/>} title="Language">
+            <Select value={language} onValueChange={handleLanguageChange}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Select language" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="en">English</SelectItem>
+                <SelectItem value="fr">Français</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">
+              Select your preferred language. (Prototype: content will not actually be translated).
+            </p>
           </SettingItem>
 
           <SettingItem icon={<Lock className="text-primary"/>} title="Password">
@@ -140,12 +176,9 @@ export default function ClientSettingsPage() {
              <p className="text-xs text-muted-foreground mt-1">Permanently delete your My Tree account and all associated data.</p>
         </CardContent>
       </Card>
-
     </div>
   );
 }
-
-import React, { useState, useEffect } from 'react'; // Added React import here as it's used for useState
 
 interface SettingItemProps {
   icon: React.ReactNode;
