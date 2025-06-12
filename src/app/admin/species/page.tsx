@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { mockSpecies } from '@/lib/mockData';
-import { Search, PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { Search, PlusCircle, Edit, Trash2, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -21,6 +21,7 @@ const translations = {
     headerActions: "Actions",
     editSpeciesTitle: "Edit Species",
     deleteSpeciesTitle: "Delete Species",
+    backToAdminDashboard: "Back to Admin Dashboard",
   },
   fr: {
     pageTitle: "Gestion des Espèces",
@@ -33,6 +34,7 @@ const translations = {
     headerActions: "Actions",
     editSpeciesTitle: "Modifier l'Espèce",
     deleteSpeciesTitle: "Supprimer l'Espèce",
+    backToAdminDashboard: "Retour au Tableau de Bord Admin",
   }
 };
 
@@ -46,7 +48,15 @@ export default function AdminSpeciesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
+        <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+                <Link href="/admin/dashboard">
+                    <ArrowLeft className="h-4 w-4"/>
+                    <span className="sr-only">{t('backToAdminDashboard')}</span>
+                </Link>
+            </Button>
+            <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
+        </div>
         <div className="flex gap-2 items-center w-full md:w-auto">
           <div className="relative flex-grow md:flex-grow-0">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

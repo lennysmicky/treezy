@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Search, Filter, Edit, Trash2, Eye } from 'lucide-react';
+import { Search, Filter, Edit, Trash2, Eye, ArrowLeft } from 'lucide-react';
 import { mockTrees, mockSpecies } from '@/lib/mockData'; 
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
@@ -28,6 +28,7 @@ const translations = {
     viewTreeTitle: "View Tree",
     editTreeTitle: "Edit Tree (Admin)",
     deleteTreeTitle: "Delete Tree",
+    backToAdminDashboard: "Back to Admin Dashboard",
   },
   fr: {
     pageTitle: "Gestion de Tous les Arbres",
@@ -46,6 +47,7 @@ const translations = {
     viewTreeTitle: "Voir l'Arbre",
     editTreeTitle: "Modifier l'Arbre (Admin)",
     deleteTreeTitle: "Supprimer l'Arbre",
+    backToAdminDashboard: "Retour au Tableau de Bord Admin",
   }
 };
 
@@ -71,7 +73,15 @@ export default function AdminTreesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
+        <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+                <Link href="/admin/dashboard">
+                    <ArrowLeft className="h-4 w-4"/>
+                    <span className="sr-only">{t('backToAdminDashboard')}</span>
+                </Link>
+            </Button>
+            <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
+        </div>
         <div className="flex gap-2 items-center w-full md:w-auto">
           <div className="relative flex-grow md:flex-grow-0">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />

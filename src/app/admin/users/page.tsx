@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Search, UserPlus, Edit, Trash2 } from 'lucide-react';
+import { Search, UserPlus, Edit, Trash2, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 
 const mockAdminUsers = [
@@ -32,6 +32,7 @@ const translations = {
     statusSuspended: "Suspended",
     editUserTitle: "Edit User",
     deleteUserTitle: "Delete User",
+    backToAdminDashboard: "Back to Admin Dashboard",
   },
   fr: {
     pageTitle: "Gestion des Utilisateurs",
@@ -49,6 +50,7 @@ const translations = {
     statusSuspended: "Suspendu",
     editUserTitle: "Modifier l'Utilisateur",
     deleteUserTitle: "Supprimer l'Utilisateur",
+    backToAdminDashboard: "Retour au Tableau de Bord Admin",
   }
 };
 
@@ -62,7 +64,15 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
+        <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+                <Link href="/admin/dashboard">
+                    <ArrowLeft className="h-4 w-4"/>
+                    <span className="sr-only">{t('backToAdminDashboard')}</span>
+                </Link>
+            </Button>
+            <h1 className="text-3xl font-bold font-headline">{t('pageTitle')}</h1>
+        </div>
         <div className="flex gap-2 items-center w-full md:w-auto">
           <div className="relative flex-grow md:flex-grow-0">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
