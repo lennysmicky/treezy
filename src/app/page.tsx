@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import MapComponent from '@/components/common/MapComponent'; 
+import MapComponent from '@/components/common/MapComponent';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth'; // Import useAuth
@@ -13,8 +13,8 @@ const translations = {
   en: {
     welcomeTitle: "Welcome to My Tree",
     welcomeSubtitle: "Your personal digital companion for tracking, understanding, and nurturing the trees around you.",
-    getStarted: "Get Started",
-    exploreFeatures: "Explore Features",
+    signUp: "Sign Up",
+    login: "Login",
     trackVisuallyTitle: "Track Your Trees Visually",
     mapPlaceholder: "(Placeholder: Interactive map displaying tree locations will appear here)",
     featureRecordsTitle: "Detailed Tree Records",
@@ -32,8 +32,8 @@ const translations = {
   fr: {
     welcomeTitle: "Bienvenue sur My Tree",
     welcomeSubtitle: "Votre compagnon numérique personnel pour suivre, comprendre et entretenir les arbres qui vous entourent.",
-    getStarted: "Commencer",
-    exploreFeatures: "Découvrir les Fonctionnalités",
+    signUp: "Inscription",
+    login: "Connexion",
     trackVisuallyTitle: "Suivez vos Arbres Visuellement",
     mapPlaceholder: "(Espace réservé : Une carte interactive affichant l'emplacement des arbres apparaîtra ici)",
     featureRecordsTitle: "Dossiers Détaillés des Arbres",
@@ -54,7 +54,8 @@ export default function HomePage() {
   const { language } = useAuth(); // Get language from context
 
   const t = (key: keyof typeof translations.en) => {
-    return translations[language as 'en' | 'fr']?.[key] || translations.en[key];
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
   };
 
   return (
@@ -66,10 +67,10 @@ export default function HomePage() {
         </p>
         <div className="space-x-4">
           <Button size="lg" asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Link href="/auth/register">{t('getStarted')}</Link>
+            <Link href="/auth/register">{t('signUp')}</Link>
           </Button>
           <Button size="lg" variant="outline" asChild className="border-primary text-primary hover:bg-primary/10">
-            <Link href="/client/trees">{t('exploreFeatures')}</Link>
+            <Link href="/auth/login">{t('login')}</Link>
           </Button>
         </div>
       </section>

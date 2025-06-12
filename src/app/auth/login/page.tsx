@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -10,16 +11,47 @@ import { useAuth } from '@/hooks/useAuth';
 import type { User } from '@/types/user';
 import { TreePine } from 'lucide-react';
 
+const translations = {
+  en: {
+    title: "Login to My Tree",
+    description: "Enter your credentials to access your account.",
+    emailLabel: "Email",
+    emailPlaceholder: "you@example.com",
+    passwordLabel: "Password",
+    passwordPlaceholder: "••••••••",
+    loginButton: "Login",
+    noAccountPrompt: "Don't have an account?",
+    signUpLink: "Sign up",
+    errorMessage: 'Invalid credentials. Try user@example.com or admin@example.com with password "password".'
+  },
+  fr: {
+    title: "Connexion à My Tree",
+    description: "Entrez vos identifiants pour accéder à votre compte.",
+    emailLabel: "Email",
+    emailPlaceholder: "vous@exemple.com",
+    passwordLabel: "Mot de passe",
+    passwordPlaceholder: "••••••••",
+    loginButton: "Se connecter",
+    noAccountPrompt: "Vous n'avez pas de compte ?",
+    signUpLink: "S'inscrire",
+    errorMessage: 'Identifiants invalides. Essayez user@example.com ou admin@example.com avec le mot de passe "password".'
+  }
+};
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { login } = useAuth();
+  const { login, language } = useAuth();
   const [error, setError] = useState('');
+
+  const t = (key: keyof typeof translations.en) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    // Simulate login
     if (email === 'user@example.com' && password === 'password') {
       const mockUser: User = { id: '1', email, name: 'Test User', isAdmin: false };
       login(mockUser);
@@ -28,7 +60,7 @@ export default function LoginPage() {
       login(mockAdminUser);
     }
     else {
-      setError('Invalid credentials. Try user@example.com or admin@example.com with password "password".');
+      setError(t('errorMessage'));
     }
   };
 
@@ -37,28 +69,28 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-2xl">
         <CardHeader className="text-center">
           <TreePine className="mx-auto h-12 w-12 text-primary mb-2" />
-          <CardTitle className="text-3xl font-headline">Login to My Tree</CardTitle>
-          <CardDescription>Enter your credentials to access your account.</CardDescription>
+          <CardTitle className="text-3xl font-headline">{t('title')}</CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('emailLabel')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('passwordLabel')}</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -66,15 +98,15 @@ export default function LoginPage() {
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-              Login
+              {t('loginButton')}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="text-center text-sm">
           <p>
-            Don&apos;t have an account?{' '}
+            {t('noAccountPrompt')}{' '}
             <Link href="/auth/register" className="font-medium text-primary hover:underline">
-              Sign up
+              {t('signUpLink')}
             </Link>
           </p>
         </CardFooter>

@@ -12,11 +12,74 @@ import { Leaf, AlertTriangle, ShieldCheck, PlusCircle, ListTree, Settings } from
 import Image from 'next/image';
 import { useMemo } from 'react';
 
-export default function ClientDashboardPage() {
-  const { user, loading } = useAuth();
+const translations = {
+  en: {
+    loadingDashboard: "Loading dashboard...",
+    pleaseLogin: "Please log in to view your dashboard.",
+    welcomeBack: (name: string) => `Welcome back, ${name}!`,
+    welcomeBackEmail: (email: string) => `Welcome back, ${email}!`,
+    overviewSubtitle: "Here's an overview of your arboreal collection.",
+    addNewTreeButton: "Add New Tree",
+    statTotalTrees: "Total Trees",
+    statHealthy: "Healthy",
+    statNeedsAttention: "Needs Attention",
+    statDiseased: "Diseased",
+    healthOverviewTitle: "Tree Health Overview",
+    healthOverviewDesc: "Distribution of your trees by health status.",
+    noTreesForHealthChart: "No trees tracked yet. Add a tree to see health data.",
+    speciesDistributionTitle: "Species Distribution",
+    speciesDistributionDesc: "Breakdown of your trees by common species name.",
+    noTreesForSpeciesChart: "No trees tracked yet. Add a tree to see species data.",
+    recentlyCheckedTitle: "Recently Checked Trees",
+    noRecentTrees: "No trees have been checked recently.",
+    viewDetailsLink: "View Details",
+    viewAllTreesButton: "View All Trees",
+    accountSettingsButton: "Account Settings",
+    healthStatusHealthy: "Healthy",
+    healthStatusNeedsAttention: "Needs Attention",
+    healthStatusDiseased: "Diseased",
+  },
+  fr: {
+    loadingDashboard: "Chargement du tableau de bord...",
+    pleaseLogin: "Veuillez vous connecter pour voir votre tableau de bord.",
+    welcomeBack: (name: string) => `Bon retour, ${name} !`,
+    welcomeBackEmail: (email: string) => `Bon retour, ${email} !`,
+    overviewSubtitle: "Voici un aperçu de votre collection arboricole.",
+    addNewTreeButton: "Ajouter un Nouvel Arbre",
+    statTotalTrees: "Total Arbres",
+    statHealthy: "Sains",
+    statNeedsAttention: "Nécessitant Attention",
+    statDiseased: "Malades",
+    healthOverviewTitle: "Aperçu de la Santé des Arbres",
+    healthOverviewDesc: "Répartition de vos arbres par état de santé.",
+    noTreesForHealthChart: "Aucun arbre suivi pour le moment. Ajoutez un arbre pour voir les données de santé.",
+    speciesDistributionTitle: "Répartition par Espèces",
+    speciesDistributionDesc: "Répartition de vos arbres par nom commun d'espèce.",
+    noTreesForSpeciesChart: "Aucun arbre suivi pour le moment. Ajoutez un arbre pour voir les données sur les espèces.",
+    recentlyCheckedTitle: "Arbres Récemment Vérifiés",
+    noRecentTrees: "Aucun arbre n'a été vérifié récemment.",
+    viewDetailsLink: "Voir les Détails",
+    viewAllTreesButton: "Voir Tous les Arbres",
+    accountSettingsButton: "Paramètres du Compte",
+    healthStatusHealthy: "Sain",
+    healthStatusNeedsAttention: "Nécessite Attention",
+    healthStatusDiseased: "Malade",
+  }
+};
 
-  // Call all useMemo hooks unconditionally before any conditional returns.
-  // The logic within useMemo callbacks will handle cases where `user` might be null.
+export default function ClientDashboardPage() {
+  const { user, loading, language } = useAuth();
+
+  const t = (key: keyof typeof translations.en, param?: any) => {
+    const lang = language as 'en' | 'fr';
+    const translationSet = translations[lang] || translations.en;
+    const translationValue = translationSet[key];
+    if (typeof translationValue === 'function') {
+      return translationValue(param);
+    }
+    return translationValue || key.toString();
+  };
+
   const userTrees = useMemo(() => {
     if (!user) return [];
     return mockTrees.filter(tree => tree.userId === user.id);
@@ -29,10 +92,10 @@ export default function ClientDashboardPage() {
   const diseasedTrees = useMemo(() => userTrees.filter(tree => tree.healthStatus === 'Diseased').length, [userTrees]);
 
   const healthData = useMemo(() => [
-    { name: 'Healthy', count: healthyTrees, fill: 'hsl(var(--chart-1))' },
-    { name: 'Needs Attention', count: attentionTrees, fill: 'hsl(var(--chart-4))' },
-    { name: 'Diseased', count: diseasedTrees, fill: 'hsl(var(--chart-5))' },
-  ], [healthyTrees, attentionTrees, diseasedTrees]);
+    { name: t('healthStatusHealthy'), count: healthyTrees, fill: 'hsl(var(--chart-1))' },
+    { name: t('healthStatusNeedsAttention'), count: attentionTrees, fill: 'hsl(var(--chart-4))' },
+    { name: t('healthStatusDiseased'), count: diseasedTrees, fill: 'hsl(var(--chart-5))' },
+  ], [healthyTrees, attentionTrees, diseasedTrees, t]);
 
   const speciesData = useMemo(() => {
     const speciesCounts = userTrees.reduce((acc, tree) => {
@@ -53,43 +116,40 @@ export default function ClientDashboardPage() {
     [...userTrees].sort((a,b) => new Date(b.lastCheckedAt || 0).getTime() - new Date(a.lastCheckedAt || 0).getTime()).slice(0,3)
   , [userTrees]);
 
-  // Conditional rendering based on loading state or user existence
   if (loading) {
-    return <div className="text-center py-10">Loading dashboard...</div>;
+    return <div className="text-center py-10">{t('loadingDashboard')}</div>;
   }
 
   if (!user) {
-    // This should ideally be handled by a layout or middleware redirecting to login
-    return <div className="text-center py-10">Please log in to view your dashboard.</div>;
+    return <div className="text-center py-10">{t('pleaseLogin')}</div>;
   }
 
-  // Render the main dashboard content if not loading and user exists
   return (
     <div className="space-y-8">
       <section className="flex flex-col md:flex-row justify-between items-center gap-4 p-6 bg-card rounded-lg shadow">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Welcome back, {user.name || user.email}!</h1>
-          <p className="text-muted-foreground">Here&apos;s an overview of your arboreal collection.</p>
+          <h1 className="text-3xl font-bold font-headline">{user.name ? t('welcomeBack', user.name) : t('welcomeBackEmail', user.email)}</h1>
+          <p className="text-muted-foreground">{t('overviewSubtitle')}</p>
         </div>
         <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
           <Link href="/client/trees/add" className="flex items-center gap-2">
-            <PlusCircle size={20} /> Add New Tree
+            <PlusCircle size={20} /> {t('addNewTreeButton')}
           </Link>
         </Button>
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard icon={<Leaf className="text-primary" />} title="Total Trees" value={totalTrees.toString()} />
-        <StatCard icon={<ShieldCheck className="text-green-500" />} title="Healthy" value={healthyTrees.toString()} />
-        <StatCard icon={<AlertTriangle className="text-yellow-500" />} title="Needs Attention" value={attentionTrees.toString()} />
-        <StatCard icon={<AlertTriangle className="text-red-500" />} title="Diseased" value={diseasedTrees.toString()} />
+        <StatCard icon={<Leaf className="text-primary" />} title={t('statTotalTrees')} value={totalTrees.toString()} />
+        <StatCard icon={<ShieldCheck className="text-green-500" />} title={t('statHealthy')} value={healthyTrees.toString()} />
+        <StatCard icon={<AlertTriangle className="text-yellow-500" />} title={t('statNeedsAttention')} value={attentionTrees.toString()} />
+        <StatCard icon={<AlertTriangle className="text-red-500" />} title={t('statDiseased')} value={diseasedTrees.toString()} />
       </section>
 
       <section className="grid lg:grid-cols-2 gap-6">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="font-headline">Tree Health Overview</CardTitle>
-            <CardDescription>Distribution of your trees by health status.</CardDescription>
+            <CardTitle className="font-headline">{t('healthOverviewTitle')}</CardTitle>
+            <CardDescription>{t('healthOverviewDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px]">
             {totalTrees > 0 ? (
@@ -104,14 +164,14 @@ export default function ClientDashboardPage() {
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
-            ) : <p className="text-muted-foreground text-center pt-10">No trees tracked yet. Add a tree to see health data.</p>}
+            ) : <p className="text-muted-foreground text-center pt-10">{t('noTreesForHealthChart')}</p>}
           </CardContent>
         </Card>
 
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="font-headline">Species Distribution</CardTitle>
-            <CardDescription>Breakdown of your trees by common species name.</CardDescription>
+            <CardTitle className="font-headline">{t('speciesDistributionTitle')}</CardTitle>
+            <CardDescription>{t('speciesDistributionDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px]">
            {totalTrees > 0 ? (
@@ -129,13 +189,13 @@ export default function ClientDashboardPage() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-            ) : <p className="text-muted-foreground text-center pt-10">No trees tracked yet. Add a tree to see species data.</p>}
+            ) : <p className="text-muted-foreground text-center pt-10">{t('noTreesForSpeciesChart')}</p>}
           </CardContent>
         </Card>
       </section>
       
       <section>
-        <h2 className="text-2xl font-semibold font-headline mb-4">Recently Checked Trees</h2>
+        <h2 className="text-2xl font-semibold font-headline mb-4">{t('recentlyCheckedTitle')}</h2>
         {recentTrees.length > 0 ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {recentTrees.map(tree => {
@@ -154,7 +214,7 @@ export default function ClientDashboardPage() {
                 <CardContent>
                   <p className="text-sm text-muted-foreground">Last checked: {new Date(tree.lastCheckedAt || Date.now()).toLocaleDateString()}</p>
                   <Button variant="link" asChild className="p-0 h-auto mt-2 text-primary">
-                    <Link href={`/client/trees/${tree.id}`}>View Details</Link>
+                    <Link href={`/client/trees/${tree.id}`}>{t('viewDetailsLink')}</Link>
                   </Button>
                 </CardContent>
               </Card>
@@ -162,7 +222,7 @@ export default function ClientDashboardPage() {
           })}
         </div>
         ) : (
-          <p className="text-muted-foreground">No trees have been checked recently.</p>
+          <p className="text-muted-foreground">{t('noRecentTrees')}</p>
         )}
       </section>
 
@@ -170,12 +230,12 @@ export default function ClientDashboardPage() {
         <div className="space-x-4">
             <Button variant="outline" asChild>
                 <Link href="/client/trees" className="flex items-center gap-2">
-                    <ListTree size={18}/> View All Trees
+                    <ListTree size={18}/> {t('viewAllTreesButton')}
                 </Link>
             </Button>
             <Button variant="outline" asChild>
                 <Link href="/client/settings" className="flex items-center gap-2">
-                    <Settings size={18}/> Account Settings
+                    <Settings size={18}/> {t('accountSettingsButton')}
                 </Link>
             </Button>
         </div>
