@@ -28,9 +28,6 @@ const translations = {
   en: {
     pageTitle: "Account Settings",
     pageDescription: "Manage your notification preferences, appearance, and account security.",
-    // languageSettingTitle: "Language", // Commented out as it's moved
-    // languageSelectPlaceholder: "Select language",
-    // languageHelpText: "Select your preferred language. This setting is now available in the website header.",
     notificationsTitle: "Notifications",
     enableEmailNotificationsLabel: "Enable email notifications",
     appearanceTitle: "Appearance",
@@ -51,15 +48,10 @@ const translations = {
     settingsSavedToastDescription: "Your notification preferences have been updated.",
     accountDeletionToastTitle: "Account Deletion Requested",
     accountDeletionToastDescription: "Your account deletion process has started.",
-    // languageUpdatedToastTitle: "Language Preference Updated", // No longer needed here
-    // languageUpdatedToastDescription: (langName: string) => `Language set to ${langName}. Content translation is partial in this prototype.`,
   },
   fr: {
     pageTitle: "Paramètres du Compte",
     pageDescription: "Gérez vos préférences de notification, votre apparence et la sécurité de votre compte.",
-    // languageSettingTitle: "Langue",
-    // languageSelectPlaceholder: "Sélectionnez la langue",
-    // languageHelpText: "Sélectionnez votre langue préférée. Ce paramètre est maintenant disponible dans l'en-tête du site.",
     notificationsTitle: "Notifications",
     enableEmailNotificationsLabel: "Activer les notifications par e-mail",
     appearanceTitle: "Apparence",
@@ -80,15 +72,13 @@ const translations = {
     settingsSavedToastDescription: "Vos préférences de notification ont été mises à jour.",
     accountDeletionToastTitle: "Demande de suppression de compte",
     accountDeletionToastDescription: "Le processus de suppression de votre compte a commencé.",
-    // languageUpdatedToastTitle: "Préférence linguistique mise à jour",
-    // languageUpdatedToastDescription: (langName: string) => `Langue définie sur ${langName}. La traduction du contenu est partielle dans ce prototype.`,
   }
 };
 
 type TranslationKey = keyof typeof translations.en;
 
 export default function ClientSettingsPage() {
-  const { user, loading: authLoading, logout, language } = useAuth(); // Removed setLanguage as it's handled by Header
+  const { user, loading: authLoading, logout, language } = useAuth(); 
   const { toast } = useToast();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -115,15 +105,6 @@ export default function ClientSettingsPage() {
     localStorage.setItem('darkMode', String(checked));
     document.documentElement.classList.toggle('dark', checked);
   };
-
-  // const handleLanguageChange = (newLang: string) => { // Function moved to Header
-  //   setLanguage(newLang); 
-  //   const langName = newLang === 'fr' ? 'Français' : 'English';
-  //   toast({ 
-  //     title: t('languageUpdatedToastTitle'), 
-  //     description: t('languageUpdatedToastDescription', langName)
-  //   });
-  // };
 
   const handleSaveChanges = () => {
     console.log("Settings saved (Notifications):", { notificationsEnabled });
@@ -178,23 +159,6 @@ export default function ClientSettingsPage() {
               <Label htmlFor="dark-mode">{t('enableDarkModeLabel')}</Label>
             </div>
           </SettingItem>
-
-          {/* Language selection section commented out as it's moved to Header
-          <SettingItem icon={<Languages className="text-primary"/>} title={t('languageSettingTitle')}>
-            <Select value={language} onValueChange={handleLanguageChange}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder={t('languageSelectPlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="fr">Français</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground mt-1">
-              {t('languageHelpText')}
-            </p>
-          </SettingItem>
-          */}
 
           <SettingItem icon={<Lock className="text-primary"/>} title={t('passwordTitle')}>
              <Button variant="outline" asChild>
