@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -27,7 +28,6 @@ async function updateTree(treeId: string, treeData: TreeFormData, newImages: Tre
 
   const treeIndex = mockTrees.findIndex(t => t.id === treeId && t.userId === userId);
   if (treeIndex === -1) {
-    // This should ideally not happen if getTreeById worked
     return { success: false, error: 'Tree not found or not owned by user' };
   }
 
@@ -45,7 +45,6 @@ async function updateTree(treeId: string, treeData: TreeFormData, newImages: Tre
       address: treeData.address,
     },
     images: newImages, // Update images state
-    // Notes are managed on the detail page, not part of TreeFormData directly
     lastCheckedAt: new Date().toISOString(),
   };
   console.log("Tree updated in mockTrees:", mockTrees[treeIndex]);
@@ -108,7 +107,7 @@ export default function EditTreePage() {
       reader.onloadend = () => {
         const newImage: TreeImageType = {
           id: `img-${Date.now()}`,
-          url: reader.result as string, // Use data URI for preview and potential save
+          url: reader.result as string, 
           caption: file.name,
           uploadedAt: new Date().toISOString(),
         };
@@ -116,7 +115,6 @@ export default function EditTreePage() {
         toast({title: "Image Added (Preview)", description: "Image added. Save changes to persist."});
       };
       reader.readAsDataURL(file);
-      console.log("Simulating staging image for upload:", file.name);
     }
   };
   
