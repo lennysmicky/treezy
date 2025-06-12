@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import type { User } from '@/types/user';
 import { TreePine } from 'lucide-react';
 import { initialMockAdminUsersData } from '@/lib/mockData'; // Import user data with status
+import { useRouter } from 'next/navigation'; // Import useRouter
 
 const translations = {
   en: {
@@ -25,7 +26,7 @@ const translations = {
     noAccountPrompt: "Don't have an account?",
     signUpLink: "Sign up",
     errorMessage: "Invalid email or password.",
-    accountSuspendedError: "Your account is currently suspended. Please contact administration.",
+    // accountSuspendedError: "Your account is currently suspended. Please contact administration.", // Removed, handled by redirect
   },
   fr: {
     title: "Connexion à My Tree",
@@ -39,7 +40,7 @@ const translations = {
     noAccountPrompt: "Vous n'avez pas de compte ?",
     signUpLink: "S'inscrire",
     errorMessage: "Identifiants invalides.",
-    accountSuspendedError: "Votre compte est suspendu. Veuillez adresser un message à l'administration.",
+    // accountSuspendedError: "Votre compte est suspendu. Veuillez adresser un message à l'administration.", // Removed
   }
 };
 
@@ -48,6 +49,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const { login, language } = useAuth();
   const [error, setError] = useState('');
+  const router = useRouter(); // Initialize router
 
   const t = (key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
@@ -72,7 +74,7 @@ export default function LoginPage() {
       const userWithStatus = initialMockAdminUsersData.find(u => u.email === email);
 
       if (userWithStatus && userWithStatus.status === 'Suspended') {
-        setError(t('accountSuspendedError'));
+        router.push('/auth/suspended'); // Redirect to suspended page
         return; 
       }
       
