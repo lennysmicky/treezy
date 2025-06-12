@@ -2,8 +2,10 @@
 'use client';
 
 import type { FC } from 'react';
-import Image from 'next/image';
+import { useState, useEffect, useCallback } from 'react';
+import { GoogleMap, useJsApiLoader, MarkerF } from '@react-google-maps/api';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface TreeLocation {
   latitude: number;
@@ -16,84 +18,157 @@ interface MapComponentProps {
   trees?: TreeLocation[];
   center?: { latitude: number; longitude: number };
   zoom?: number;
-  interactive?: boolean; // To indicate if it's for selection or display
+  interactive?: boolean;
   onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
+  showUserPosition?: boolean;
+  containerStyle?: React.CSSProperties;
 }
 
-const MapComponent: FC<MapComponentProps> = ({ trees, center, zoom, interactive = false, onLocationSelect }) => {
-  // In a real implementation, you'd integrate a map library here, e.g., Vis.GL or Leaflet.
-  // For now, it's a static placeholder.
+const defaultWorldCenter = { lat: 20, lng: 0 }; // Center of the world map-ish
+const defaultWorldZoom = 2;
+const defaultUserViewCenter = { lat: 48.8566, lng: 2.3522 }; // Paris, if user denies geolocation
+const defaultUserViewZoom = 5;
+const userPositionZoom = 14;
+const treeViewZoom = 15;
 
-  const handleMapClick = () => {
-    if (interactive && onLocationSelect) {
-      // Using Central Park, New York as demo coordinates
-      onLocationSelect({ latitude: 40.7829, longitude: -73.9654 });
+const MapComponent: FC<MapComponentProps> = ({
+  trees,
+  center: initialCenterProp,
+  zoom: initialZoomProp,
+  interactive = false,
+  onLocationSelect,
+  showUserPosition = false,
+  containerStyle: customContainerStyle,
+}) => {
+  const containerStyle = customContainerStyle || { width: '100%', height: '400px' };
+
+  const { isLoaded, loadError } = useJsApiLoader({
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
+    libraries: ['places'],
+  });
+
+  const [mapCenter, setMapCenter] = useState(initialCenterProp ? { lat: initialCenterProp.latitude, lng: initialCenterProp.longitude } : defaultWorldCenter);
+  const [mapZoom, setMapZoom] = useState(initialZoomProp || defaultWorldZoom);
+  const [userMarkerPosition, setUserMarkerPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const [selectedMarkerPosition, setSelectedMarkerPosition] = useState<{lat: number, lng: number} | null>(null);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    if (showUserPosition && !interactive && (!trees || trees.length === 0)) {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const pos = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+            };
+            setMapCenter(pos);
+            setUserMarkerPosition(pos);
+            setMapZoom(userPositionZoom);
+          },
+          () => {
+            console.warn("Geolocation failed or permission denied. Showing default user view location.");
+            setMapCenter(defaultUserViewCenter);
+            setMapZoom(defaultUserViewZoom);
+          }
+        );
+      } else {
+        console.warn("Browser doesn't support geolocation. Showing default user view location.");
+        setMapCenter(defaultUserViewCenter);
+        setMapZoom(defaultUserViewZoom);
+      }
+    } else if (trees && trees.length > 0 && !interactive) {
+      const firstTree = trees[0];
+      setMapCenter({ lat: firstTree.latitude, lng: firstTree.longitude });
+      setMapZoom(initialZoomProp || treeViewZoom);
+    } else if (interactive) {
+      if (initialCenterProp) {
+        setMapCenter({lat: initialCenterProp.latitude, lng: initialCenterProp.longitude});
+        setSelectedMarkerPosition({lat: initialCenterProp.latitude, lng: initialCenterProp.longitude});
+        setMapZoom(initialZoomProp || treeViewZoom);
+      } else {
+        // Interactive mode, no initial center, try user location for initial view or default
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const pos = { lat: position.coords.latitude, lng: position.coords.longitude };
+              setMapCenter(pos);
+              setMapZoom(userPositionZoom);
+            }, () => { setMapCenter(defaultUserViewCenter); setMapZoom(defaultUserViewZoom); }
+          );
+        } else {
+          setMapCenter(defaultUserViewCenter);
+          setMapZoom(defaultUserViewZoom);
+        }
+      }
+    } else {
+        // Default case, not showing user position, no trees, not interactive (e.g. generic map on homepage if showUserPosition is false)
+        setMapCenter(initialCenterProp ? { lat: initialCenterProp.latitude, lng: initialCenterProp.longitude } : defaultWorldCenter);
+        setMapZoom(initialZoomProp || defaultWorldZoom);
     }
-  };
+  }, [isLoaded, showUserPosition, interactive, trees, initialCenterProp, initialZoomProp]);
 
-  const placeholderText = interactive
-    ? "Carte Interactive (Cliquez pour sélectionner des coordonnées de démonstration)"
-    : "Carte Interactive (Lieux des Arbres)";
+  const handleMapClick = useCallback((event: google.maps.MapMouseEvent) => {
+    if (interactive && onLocationSelect && event.latLng) {
+      const lat = event.latLng.lat();
+      const lng = event.latLng.lng();
+      setSelectedMarkerPosition({ lat, lng });
+      onLocationSelect({ latitude: lat, longitude: lng });
+    }
+  }, [interactive, onLocationSelect]);
+
+  if (loadError) {
+    return (
+        <Card className="w-full overflow-hidden shadow-lg">
+            <CardContent className="p-4 flex items-center justify-center" style={containerStyle}>
+                <p className="text-destructive text-center">Error loading Google Maps. Please ensure you have provided a valid API key in your .env file (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) and have an internet connection.</p>
+            </CardContent>
+        </Card>
+    );
+  }
+
+  if (!isLoaded) {
+    return (
+        <Card className="w-full overflow-hidden shadow-lg">
+            <CardContent className="p-0">
+              <div style={containerStyle}>
+                <Skeleton className="w-full h-full" />
+              </div>
+            </CardContent>
+        </Card>
+    );
+  }
 
   return (
     <Card className="w-full overflow-hidden shadow-lg">
       <CardContent className="p-0">
-        <div
-          className="relative w-full aspect-[16/9] bg-gray-200"
+        <GoogleMap
+          mapContainerStyle={containerStyle}
+          center={mapCenter}
+          zoom={mapZoom}
           onClick={handleMapClick}
-          style={{ cursor: interactive ? 'pointer' : 'default' }}
-          role={interactive ? 'button' : undefined}
-          tabIndex={interactive ? 0 : undefined}
-          onKeyDown={interactive ? (e) => (e.key === 'Enter' || e.key === ' ') && handleMapClick() : undefined}
+          options={{
+            streetViewControl: false,
+            mapTypeControl: false,
+            fullscreenControl: true,
+            zoomControl: true,
+          }}
         >
-          <Image
-            src="https://placehold.co/800x450.png"
-            alt="Map placeholder showing tree locations"
-            layout="fill"
-            objectFit="cover"
-            data-ai-hint="world map"
-          />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
-            <p className="text-white text-lg text-center font-semibold p-4 bg-black/50 rounded-md">
-              {placeholderText}
-            </p>
-          </div>
-
-          {/* Decorative pins for homepage or when no specific trees are passed in display mode */}
-          {!trees && !interactive && (
-            <>
-              <div
-                className="absolute w-3 h-3 bg-accent rounded-full border-2 border-white pointer-events-none shadow-md"
-                style={{ left: '25%', top: '40%' }}
-                title="Point d'intérêt A"
-              />
-              <div
-                className="absolute w-3 h-3 bg-accent rounded-full border-2 border-white pointer-events-none shadow-md"
-                style={{ left: '50%', top: '60%' }}
-                title="Point d'intérêt B"
-              />
-              <div
-                className="absolute w-3 h-3 bg-accent rounded-full border-2 border-white pointer-events-none shadow-md"
-                style={{ left: '70%', top: '30%' }}
-                title="Point d'intérêt C"
-              />
-            </>
+          {showUserPosition && userMarkerPosition && !interactive && (
+            <MarkerF position={userMarkerPosition} title="Your Location" />
           )}
-
-          {/* Specific tree markers */}
-          {trees && !interactive && trees.map((tree, index) => (
-            <div
+          {interactive && selectedMarkerPosition && (
+            <MarkerF position={selectedMarkerPosition} title="Selected Location" />
+          )}
+          {!interactive && trees && trees.map(tree => (
+            <MarkerF
               key={tree.id}
-              className="absolute w-3 h-3 bg-primary rounded-full border-2 border-white pointer-events-none shadow-md"
-              style={{
-                // Dummy positioning - adjust if needed for better visual representation
-                left: `${(10 + (index * 20)) % 80 + 10}%`, // Increased spacing
-                top: `${(15 + (index * 25)) % 70 + 15}%`   // Increased spacing
-              }}
+              position={{ lat: tree.latitude, lng: tree.longitude }}
               title={tree.name || `Tree ${tree.id}`}
             />
           ))}
-        </div>
+        </GoogleMap>
       </CardContent>
     </Card>
   );

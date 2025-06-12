@@ -75,7 +75,7 @@ export default function HomePage() {
 
       <section>
         <h2 className="text-3xl font-semibold text-center mb-8">{t('trackVisuallyTitle')}</h2>
-        <MapComponent />
+        <MapComponent showUserPosition={true} containerStyle={{ width: '100%', height: '450px' }} />
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">

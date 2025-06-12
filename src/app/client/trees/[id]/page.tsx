@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
@@ -178,8 +179,13 @@ export default function TreeDetailPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm">Lat: {tree.location.latitude.toFixed(6)}, Lon: {tree.location.longitude.toFixed(6)}</p>
-                  <div className="mt-3 h-64 w-full rounded-md overflow-hidden">
-                     <MapComponent trees={[tree]} center={tree.location} zoom={15} />
+                  <div className="mt-3 rounded-md overflow-hidden">
+                     <MapComponent 
+                        trees={[tree]} 
+                        center={tree.location} 
+                        zoom={15} 
+                        containerStyle={{ width: '100%', height: '256px' }}
+                      />
                   </div>
                 </CardContent>
               </Card>
