@@ -1,11 +1,12 @@
+
 'use client';
 
 import type { FC } from 'react';
 import Link from 'next/link';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/hooks/useAuth'; // Will be created
-import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, Settings, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, Settings, ShieldCheck, ClipboardList } from 'lucide-react';
 
 const Header: FC = () => {
   const { user, logout } = useAuth();
@@ -14,7 +15,7 @@ const Header: FC = () => {
     <header className="bg-card shadow-md sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Logo />
-        <nav className="flex items-center space-x-2 md:space-x-4">
+        <nav className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
           <Button variant="ghost" asChild>
             <Link href="/" className="flex items-center space-x-1">
               <Home size={18} /> <span className="hidden md:inline">Home</span>
@@ -30,6 +31,11 @@ const Header: FC = () => {
               <Button variant="ghost" asChild>
                 <Link href="/client/trees" className="flex items-center space-x-1">
                   <Leaf size={18} /> <span className="hidden md:inline">My Trees</span>
+                </Link>
+              </Button>
+              <Button variant="ghost" asChild>
+                <Link href="/client/statistics" className="flex items-center space-x-1">
+                  <ClipboardList size={18} /> <span className="hidden md:inline">Statistics</span>
                 </Link>
               </Button>
             </>
