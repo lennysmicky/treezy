@@ -21,9 +21,34 @@ const getTreeById = async (id: string, userId: string): Promise<Tree | undefined
 };
 
 // This would typically be a server action
-async function updateTree(treeId: string, treeData: TreeFormData, userId: string) {
-  console.log('Simulating update for tree:', treeId, treeData, 'for user:', userId);
+async function updateTree(treeId: string, treeData: TreeFormData, newImages: TreeImageType[], userId: string) {
+  console.log('Simulating update for tree:', treeId, treeData, 'for user:', userId, 'with images:', newImages);
   await new Promise(resolve => setTimeout(resolve, 1000));
+
+  const treeIndex = mockTrees.findIndex(t => t.id === treeId && t.userId === userId);
+  if (treeIndex === -1) {
+    // This should ideally not happen if getTreeById worked
+    return { success: false, error: 'Tree not found or not owned by user' };
+  }
+
+  const existingTree = mockTrees[treeIndex];
+  mockTrees[treeIndex] = {
+    ...existingTree,
+    name: treeData.name,
+    species: treeData.species,
+    age: treeData.age,
+    description: treeData.description,
+    healthStatus: treeData.healthStatus,
+    location: {
+      latitude: treeData.latitude,
+      longitude: treeData.longitude,
+      address: treeData.address,
+    },
+    images: newImages, // Update images state
+    // Notes are managed on the detail page, not part of TreeFormData directly
+    lastCheckedAt: new Date().toISOString(),
+  };
+  console.log("Tree updated in mockTrees:", mockTrees[treeIndex]);
   return { success: true, treeId };
 }
 
@@ -35,7 +60,7 @@ export default function EditTreePage() {
   const [tree, setTree] = useState<Tree | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [images, setImages] = useState<TreeImageType[]>([]); // Manage images state for editing
+  const [images, setImages] = useState<TreeImageType[]>([]);
 
   const treeId = typeof params.id === 'string' ? params.id : undefined;
 
@@ -47,6 +72,7 @@ export default function EditTreePage() {
           setTree(fetchedTree);
           setImages(fetchedTree.images || []);
         } else {
+          toast({ title: "Not Found", description: "Tree not found or you don't have access.", variant: "destructive" });
           router.push('/client/trees');
         }
         setIsLoading(false);
@@ -54,22 +80,22 @@ export default function EditTreePage() {
     } else if (!authLoading && !user) {
       router.push('/auth/login');
     }
-  }, [treeId, user, authLoading, router]);
+  }, [treeId, user, authLoading, router, toast]);
 
   const handleSubmit = async (data: TreeFormData) => {
     if (!user || !tree) return;
     setIsSubmitting(true);
     try {
-      const result = await updateTree(tree.id, data, user.id);
-      // Here you would also handle image uploads/deletions if necessary
+      // Pass the current 'images' state to updateTree
+      const result = await updateTree(tree.id, data, images, user.id);
       if (result.success) {
         toast({ title: "Tree Updated!", description: `${data.name} has been successfully updated.` });
         router.push(`/client/trees/${tree.id}`);
       } else {
-        throw new Error("Failed to update tree");
+        throw new Error(result.error || "Failed to update tree");
       }
-    } catch (error) {
-      toast({ title: "Update Failed", description: "Could not update the tree. Please try again.", variant: "destructive" });
+    } catch (error: any) {
+      toast({ title: "Update Failed", description: error.message || "Could not update the tree. Please try again.", variant: "destructive" });
       console.error("Failed to update tree:", error);
     } finally {
       setIsSubmitting(false);
@@ -77,29 +103,27 @@ export default function EditTreePage() {
   };
 
   const handleImageUpload = (file: File | null) => {
-    // Simulate image upload and state update
     if (file && tree) {
-      const newImage: TreeImageType = {
-        id: `img-${Date.now()}`,
-        url: URL.createObjectURL(file), // Temporary URL for preview
-        caption: file.name,
-        uploadedAt: new Date().toISOString(),
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const newImage: TreeImageType = {
+          id: `img-${Date.now()}`,
+          url: reader.result as string, // Use data URI for preview and potential save
+          caption: file.name,
+          uploadedAt: new Date().toISOString(),
+        };
+        setImages(prev => [...prev, newImage]);
+        toast({title: "Image Added (Preview)", description: "Image added. Save changes to persist."});
       };
-      // In a real app, upload file to server, get URL, then update state
-      console.log("Simulating upload for file:", file.name);
-      setImages(prev => [...prev, newImage]);
-      // TODO: Persist this change with the tree update
-      toast({title: "Image Added (Preview)", description: "Image added to list. Save changes to persist."});
+      reader.readAsDataURL(file);
+      console.log("Simulating staging image for upload:", file.name);
     }
   };
   
   const removeImage = (imageId: string) => {
-    // Simulate image removal
     setImages(prev => prev.filter(img => img.id !== imageId));
-    // TODO: Persist this change with the tree update
-    toast({title: "Image Removed (Preview)", description: "Image removed from list. Save changes to persist."});
+    toast({title: "Image Removed (Preview)", description: "Image removed. Save changes to persist."});
   };
-
 
   if (isLoading || authLoading) {
     return <div className="text-center py-10">Loading tree editor...</div>;
@@ -141,10 +165,11 @@ export default function EditTreePage() {
                       size="icon" 
                       className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={() => removeImage(img.id)}
+                      aria-label={`Remove image ${img.caption || ''}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                    {img.caption && <p className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs p-1 truncate">{img.caption}</p>}
+                    {img.caption && <p className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs p-1 truncate" title={img.caption}>{img.caption}</p>}
                   </div>
                 ))}
               </div>
@@ -152,7 +177,6 @@ export default function EditTreePage() {
           )}
         </CardContent>
       </Card>
-      
     </div>
   );
 }

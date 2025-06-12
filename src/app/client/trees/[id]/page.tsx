@@ -15,12 +15,14 @@ import DiagnosisForm from '@/components/client/DiagnosisForm';
 import MapComponent from '@/components/common/MapComponent';
 import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useToast } from '@/hooks/use-toast';
 
 // This would be an API call in a real app
 const getTreeById = async (id: string, userId: string): Promise<Tree | undefined> => {
   await new Promise(resolve => setTimeout(resolve, 300)); // Simulate API delay
+  // Find a mutable copy from mockTrees if it's being updated, otherwise a new object.
   const tree = mockTrees.find(t => t.id === id && t.userId === userId);
-  return tree;
+  return tree ? { ...tree } : undefined; // Return a copy to avoid direct state mutation issues if needed elsewhere
 };
 
 const getSpeciesByName = (name: string): Species | undefined => {
@@ -34,6 +36,7 @@ export default function TreeDetailPage() {
   const [tree, setTree] = useState<Tree | null>(null);
   const [speciesInfo, setSpeciesInfo] = useState<Species | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   const treeId = typeof params.id === 'string' ? params.id : undefined;
 
@@ -46,22 +49,35 @@ export default function TreeDetailPage() {
           const spInfo = getSpeciesByName(fetchedTree.species);
           if (spInfo) setSpeciesInfo(spInfo);
         } else {
-          // Tree not found or doesn't belong to user
-          router.push('/client/trees'); // Or show a 404 page
+          toast({ title: "Not Found", description: "Tree not found or you don't have access.", variant: "destructive" });
+          router.push('/client/trees'); 
         }
         setIsLoading(false);
       });
     } else if (!authLoading && !user) {
       router.push('/auth/login');
     }
-  }, [treeId, user, authLoading, router]);
+  }, [treeId, user, authLoading, router, toast]);
 
   const handleAddNote = (text: string) => {
-    // Simulate adding a note: In a real app, this would be an API call.
-    console.log("Adding note:", text, "to tree:", tree?.id);
-    if (tree) {
+    if (tree && user) {
       const newNote: TreeNote = { id: Date.now().toString(), text, createdAt: new Date().toISOString() };
-      setTree(prevTree => prevTree ? { ...prevTree, notes: [newNote, ...(prevTree.notes || [])] } : null);
+      
+      // Update local state for immediate UI feedback
+      const updatedNotesForState = [newNote, ...(tree.notes || [])].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setTree(prevTree => prevTree ? { ...prevTree, notes: updatedNotesForState } : null);
+
+      // Update mockTrees for session "persistence"
+      const treeIndex = mockTrees.findIndex(t => t.id === tree.id && t.userId === user.id);
+      if (treeIndex !== -1) {
+        const existingNotes = mockTrees[treeIndex].notes || [];
+        mockTrees[treeIndex].notes = [newNote, ...existingNotes].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        console.log("Note added to mockTrees for tree:", tree.id);
+         toast({ title: "Note Added", description: "Your note has been saved for this session." });
+      } else {
+         console.error("Failed to find tree in mockTrees to save note.");
+         toast({ title: "Error", description: "Could not save note to mock data.", variant: "destructive" });
+      }
     }
   };
 
@@ -200,8 +216,7 @@ export default function TreeDetailPage() {
               ) : (
                 <p className="text-muted-foreground text-center py-4">No images uploaded for this tree yet.</p>
               )}
-               {/* Placeholder for image upload - ideally part of edit page or a modal */}
-                <div className="mt-6 text-center">
+               <div className="mt-6 text-center">
                     <Button variant="outline" asChild>
                         <Link href={`/client/trees/${tree.id}/edit#images`}>
                             <Camera className="mr-2 h-4 w-4"/> Manage Images

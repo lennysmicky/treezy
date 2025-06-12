@@ -11,29 +11,23 @@ import { PlusCircle, MessageSquareText, CalendarDays } from 'lucide-react';
 
 interface NotesSectionProps {
   notes: TreeNote[];
-  onAddNote: (text: string) => void; // Simulate adding a note
+  onAddNote: (text: string) => void;
 }
 
-const NotesSection: FC<NotesSectionProps> = ({ notes: initialNotes, onAddNote }) => {
+const NotesSection: FC<NotesSectionProps> = ({ notes, onAddNote }) => {
   const [newNote, setNewNote] = useState('');
   const [showAddNoteForm, setShowAddNoteForm] = useState(false);
-  const [currentNotes, setCurrentNotes] = useState<TreeNote[]>(initialNotes);
 
-  const handleAddNote = () => {
+  const handleAddNoteLocal = () => {
     if (newNote.trim()) {
-      const noteToAdd: TreeNote = {
-        id: Date.now().toString(),
-        text: newNote.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      onAddNote(noteToAdd.text); // Propagate to parent for actual saving
-      setCurrentNotes(prev => [noteToAdd, ...prev]); // Optimistic update
+      onAddNote(newNote.trim());
       setNewNote('');
       setShowAddNoteForm(false);
     }
   };
   
-  const sortedNotes = [...currentNotes].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  // Sort the notes prop directly for rendering
+  const sortedNotes = [...notes].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (
     <Card className="shadow-lg">
@@ -59,7 +53,7 @@ const NotesSection: FC<NotesSectionProps> = ({ notes: initialNotes, onAddNote })
             />
             <div className="flex justify-end gap-2">
                  <Button variant="ghost" onClick={() => setShowAddNoteForm(false)}>Cancel</Button>
-                <Button onClick={handleAddNote} className="bg-primary hover:bg-primary/90 text-primary-foreground">Save Note</Button>
+                <Button onClick={handleAddNoteLocal} className="bg-primary hover:bg-primary/90 text-primary-foreground">Save Note</Button>
             </div>
           </div>
         )}

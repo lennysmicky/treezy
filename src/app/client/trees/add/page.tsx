@@ -8,14 +8,39 @@ import { useToast } from '@/hooks/use-toast'; // Shadcn toast
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { mockTrees } from '@/lib/mockData';
+import type { Tree } from '@/types/plant';
 
 // This would typically be a server action
 async function saveTree(treeData: TreeFormData, userId: string) {
   console.log('Simulating save for tree:', treeData, 'for user:', userId);
   // Simulate API delay
   await new Promise(resolve => setTimeout(resolve, 1000));
-  // In a real app, this would return the created tree or an error
-  return { success: true, treeId: Date.now().toString() };
+
+  const newTreeId = Date.now().toString();
+  const newTree: Tree = {
+    id: newTreeId,
+    name: treeData.name,
+    species: treeData.species,
+    age: treeData.age,
+    location: {
+      latitude: treeData.latitude,
+      longitude: treeData.longitude,
+      address: treeData.address,
+    },
+    description: treeData.description,
+    healthStatus: treeData.healthStatus,
+    images: [], // New trees start with no images from this form
+    notes: [],   // New trees start with no notes
+    userId: userId,
+    plantedAt: new Date().toISOString(), // Default plantedAt to now
+    lastCheckedAt: new Date().toISOString(),
+  };
+
+  mockTrees.push(newTree);
+  console.log("Tree added to mockTrees, current count:", mockTrees.length);
+
+  return { success: true, treeId: newTreeId };
 }
 
 export default function AddTreePage() {
@@ -31,11 +56,10 @@ export default function AddTreePage() {
     }
     setIsLoading(true);
     try {
-      // Here you would call your API or server action
       const result = await saveTree(data, user.id);
       if (result.success) {
         toast({ title: "Tree Added!", description: `${data.name} has been successfully added to your collection.` });
-        router.push(`/client/trees/${result.treeId}`); // Navigate to the new tree's detail page
+        router.push(`/client/trees/${result.treeId}`);
       } else {
         throw new Error("Failed to save tree");
       }
@@ -48,7 +72,6 @@ export default function AddTreePage() {
   };
   
   if (!user) {
-     // This state should ideally be handled by a wrapper or middleware
     return (
       <div className="text-center py-10">
         <p className="mb-4">Please log in to add a new tree.</p>
