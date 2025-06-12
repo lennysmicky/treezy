@@ -1,0 +1,126 @@
+import type { Tree, Species, HealthStatus, TreeNote, TreeImage } from '@/types/plant';
+
+export const mockSpecies: Species[] = [
+  {
+    id: 'species-1',
+    commonName: 'Oak Tree',
+    scientificName: 'Quercus robur',
+    description: 'A large deciduous tree, native to most of Europe west of the Caucasus.',
+    imageUrl: 'https://placehold.co/300x200.png',
+    careTips: {
+      watering: 'Water deeply once a week during dry spells.',
+      sunlight: 'Full sun to partial shade.',
+      soil: 'Well-drained, loamy soil.',
+      pruning: 'Prune in late winter to remove dead or crossing branches.',
+    },
+  },
+  {
+    id: 'species-2',
+    commonName: 'Pine Tree',
+    scientificName: 'Pinus sylvestris',
+    description: 'An evergreen coniferous tree growing up to 35 m in height.',
+    imageUrl: 'https://placehold.co/300x200.png',
+    careTips: {
+      watering: 'Tolerates drought once established. Water young trees regularly.',
+      sunlight: 'Full sun.',
+      soil: 'Adaptable to various soil types, prefers acidic and well-drained.',
+      pruning: 'Generally requires little pruning.',
+    },
+  },
+  {
+    id: 'species-3',
+    commonName: 'Maple Tree',
+    scientificName: 'Acer platanoides',
+    description: 'A species of maple native to eastern and central Europe and western Asia.',
+    imageUrl: 'https://placehold.co/300x200.png',
+    careTips: {
+        watering: 'Keep soil consistently moist, especially for young trees.',
+        sunlight: 'Full sun to partial shade. Some varieties prefer more shade.',
+        soil: 'Well-drained, slightly acidic to neutral soil.',
+        pruning: 'Prune in late summer or early autumn to minimize sap bleeding.',
+      },
+  }
+];
+
+const mockNotes: TreeNote[] = [
+    { id: 'note-1', text: 'Leaves look a bit yellow on the north side.', createdAt: new Date(Date.now() - 86400000 * 5).toISOString() },
+    { id: 'note-2', text: 'New growth observed after spring fertilization.', createdAt: new Date(Date.now() - 86400000 * 2).toISOString() },
+];
+
+const mockImages: TreeImage[] = [
+    { id: 'img-1', url: 'https://placehold.co/600x400.png', caption: 'Full view, Summer 2023', uploadedAt: new Date(Date.now() - 86400000 * 10).toISOString(), dataAiHint: 'tree summer' },
+    { id: 'img-2', url: 'https://placehold.co/600x400.png', caption: 'Close up of leaves, Autumn 2023', uploadedAt: new Date(Date.now() - 86400000 * 3).toISOString(), dataAiHint: 'tree leaves' },
+];
+
+export const mockTrees: Tree[] = [
+  {
+    id: 'tree-1',
+    name: 'Grand Old Oak',
+    species: mockSpecies[0].scientificName,
+    age: 150,
+    location: { latitude: 40.7128, longitude: -74.0060, address: 'Central Park, New York' },
+    description: 'A magnificent oak tree near the pond. Popular spot for picnics.',
+    healthStatus: 'Healthy' as HealthStatus,
+    images: [
+        { ...mockImages[0], id:'img-1-1', dataAiHint: 'oak tree' },
+        { ...mockImages[1], id:'img-1-2', dataAiHint: 'oak leaves' }
+    ],
+    notes: [
+        {...mockNotes[0], id: 'note-1-1'},
+        {...mockNotes[1], id: 'note-1-2'}
+    ],
+    userId: '1', // Corresponds to mockUser
+    plantedAt: new Date('1874-05-10').toISOString(),
+    lastCheckedAt: new Date(Date.now() - 86400000 * 7).toISOString(), // 7 days ago
+  },
+  {
+    id: 'tree-2',
+    name: 'Backyard Pine',
+    species: mockSpecies[1].scientificName,
+    age: 25,
+    location: { latitude: 34.0522, longitude: -118.2437, address: 'Residential Area, Los Angeles' },
+    description: 'Tall pine in the corner of the yard, provides good shade.',
+    healthStatus: 'Requires Attention' as HealthStatus,
+     images: [
+        { ...mockImages[0], id:'img-2-1', dataAiHint: 'pine tree' }
+    ],
+    notes: [
+        {...mockNotes[0], id: 'note-2-1', text: 'Needles are browning at the tips.'}
+    ],
+    userId: '1',
+    plantedAt: new Date('1999-08-20').toISOString(),
+    lastCheckedAt: new Date(Date.now() - 86400000 * 14).toISOString(), // 14 days ago
+  },
+  {
+    id: 'tree-3',
+    name: 'Street Maple',
+    species: mockSpecies[2].scientificName,
+    age: 15,
+    location: { latitude: 41.8781, longitude: -87.6298, address: 'Michigan Avenue, Chicago' },
+    description: 'A vibrant maple tree planted by the city council.',
+    healthStatus: 'Diseased' as HealthStatus,
+    userId: '2', // Corresponds to mockAdminUser (for variety)
+    plantedAt: new Date('2009-04-01').toISOString(),
+    lastCheckedAt: new Date(Date.now() - 86400000 * 30).toISOString(), // 30 days ago
+    notes: [{id: 'note-3-1', text: 'Showing signs of tar spot disease on leaves.', createdAt: new Date(Date.now() - 86400000 * 4).toISOString()}]
+  },
+];
+
+// Augment TreeImage type for data-ai-hint
+export interface TreeImageWithHint extends TreeImage {
+  dataAiHint?: string;
+}
+
+// Ensure mockImages have the hint
+mockImages.forEach((img, i) => {
+  (img as TreeImageWithHint).dataAiHint = i % 2 === 0 ? 'tree summer' : 'tree leaves';
+});
+
+mockTrees.forEach(tree => {
+  if (tree.images) {
+    tree.images.forEach((img, i) => {
+      (img as TreeImageWithHint).dataAiHint = tree.species.toLowerCase().includes('oak') ? 'oak tree' : tree.species.toLowerCase().includes('pine') ? 'pine tree' : 'maple tree';
+    });
+  }
+});
+
