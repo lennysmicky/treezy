@@ -58,7 +58,7 @@ const Header: FC = () => {
     return (
       <>
         {!user && 
-            pathname !== '/' && 
+            pathname !== '/' &&
             pathname !== '/auth/forgot-password' && 
             (
           <Button variant="ghost" asChild>
@@ -105,6 +105,7 @@ const Header: FC = () => {
             </Button>
           </>
         ) : (
+          pathname !== '/' && // Hide Login button on homepage
           pathname !== '/auth/login' && 
           pathname !== '/auth/forgot-password' && 
           pathname !== '/auth/register' && ( 
