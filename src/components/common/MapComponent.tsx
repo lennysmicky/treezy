@@ -67,7 +67,10 @@ const MapEventsHandler: FC<{
 const ChangeView: FC<{ center: LatLngExpression; zoom: number }> = ({ center, zoom }) => {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, zoom);
+    // Check if map instance is valid before calling setView
+    if (map && center && typeof zoom === 'number') {
+      map.setView(center, zoom);
+    }
   }, [center, zoom, map]);
   return null;
 };
@@ -91,11 +94,11 @@ const MapComponent: FC<MapComponentProps> = ({
   const [mapZoom, setMapZoom] = useState(initialZoomProp || defaultWorldZoom);
   const [userMarkerPosition, setUserMarkerPosition] = useState<LatLngExpression | null>(null);
   const [clickedPosition, setClickedPosition] = useState<LatLngExpression | null>(null);
-  const [isLoading, setIsLoading] = useState(true); // Used for initial setup, geolocation
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     setIsLoading(true);
-    let active = true; // Prevent state updates on unmounted component
+    let active = true;
 
     const setInitialView = (center: LatLngExpression, zoom: number) => {
       if (active) {
@@ -128,18 +131,23 @@ const MapComponent: FC<MapComponentProps> = ({
       const firstTree = trees[0];
       setInitialView([firstTree.latitude, firstTree.longitude], initialZoomProp || treeViewZoom);
     } else if (interactive) {
-      if (initialCenterProp) {
+      if (initialCenterProp && typeof initialCenterProp.latitude === 'number' && typeof initialCenterProp.longitude === 'number') {
         const initialPos: LatLngExpression = [initialCenterProp.latitude, initialCenterProp.longitude];
-        setClickedPosition(initialPos);
+        if (active) setClickedPosition(initialPos); // Set clicked position for interactive mode if initial center is provided
         setInitialView(initialPos, initialZoomProp || treeViewZoom);
       } else {
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
-            (position) => setInitialView([position.coords.latitude, position.coords.longitude], userPositionZoom),
-            () => setInitialView(defaultUserViewCenter, defaultUserViewZoom)
+            (position) => {
+                const currentPos: LatLngExpression = [position.coords.latitude, position.coords.longitude];
+                if(active) setInitialView(currentPos, userPositionZoom);
+            },
+            () => {
+                if(active) setInitialView(defaultUserViewCenter, defaultUserViewZoom);
+            }
           );
         } else {
-          setInitialView(defaultUserViewCenter, defaultUserViewZoom);
+            if(active) setInitialView(defaultUserViewCenter, defaultUserViewZoom);
         }
       }
     } else {
@@ -149,6 +157,7 @@ const MapComponent: FC<MapComponentProps> = ({
     return () => { active = false; };
 
   }, [showUserPosition, interactive, trees, initialCenterProp, initialZoomProp]);
+
 
   if (isLoading) {
     return (
@@ -165,7 +174,13 @@ const MapComponent: FC<MapComponentProps> = ({
   return (
     <Card className="w-full overflow-hidden shadow-lg">
       <CardContent className="p-0">
-        <MapContainer center={mapCenter} zoom={mapZoom} style={mapStyle} scrollWheelZoom={true}>
+        <MapContainer
+          key="leaflet-map" // Added a static key
+          center={mapCenter}
+          zoom={mapZoom}
+          style={mapStyle}
+          scrollWheelZoom={true}
+        >
           <ChangeView center={mapCenter} zoom={mapZoom} />
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -174,12 +189,15 @@ const MapComponent: FC<MapComponentProps> = ({
           {interactive && (
             <MapEventsHandler onLocationSelect={onLocationSelect} setClickedPosition={setClickedPosition} />
           )}
+          {/* Marker for the clicked position in interactive mode */}
           {interactive && clickedPosition && (
             <Marker position={clickedPosition} title="Selected Location" />
           )}
+          {/* Marker for user's current position if showUserPosition is true and not interactive */}
           {showUserPosition && userMarkerPosition && !interactive && (
             <Marker position={userMarkerPosition} title="Your Location" />
           )}
+          {/* Markers for trees if not interactive */}
           {!interactive && trees && trees.map(tree => (
             <Marker
               key={tree.id}
