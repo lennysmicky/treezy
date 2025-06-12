@@ -39,7 +39,7 @@ const translations = {
     noAccountPrompt: "Vous n'avez pas de compte ?",
     signUpLink: "S'inscrire",
     errorMessage: "Identifiants invalides.",
-    accountSuspendedError: "Votre compte est actuellement suspendu. Veuillez contacter l'administration.",
+    accountSuspendedError: "Votre compte est suspendu. Veuillez adresser un message à l'administration.",
   }
 };
 
