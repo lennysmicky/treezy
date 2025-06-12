@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react'; // Added React for useState
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -53,18 +53,11 @@ const translations = {
 export default function AdminReactivationRequestsPage() {
   const { language } = useAuth();
   const { toast } = useToast();
-  
-  // Log to see what mockReactivationRequests contains when the page renders
-  console.log('[AdminReactivationRequestsPage] Rendering. Initial mockReactivationRequests:', JSON.stringify(mockReactivationRequests));
+  // We will use a dummy state to force re-renders when mockReactivationRequests is mutated locally.
+  const [, forceRender] = React.useState(0);
 
-  const [requests, setRequests] = useState<ReactivationRequest[]>([]);
-
-  useEffect(() => {
-    // Ensure we get a fresh copy from mockData on mount or when mockReactivationRequests might change
-    // For a prototype, this simple re-copy on mount is often enough if navigation causes re-mounts.
-    console.log('[AdminReactivationRequestsPage] useEffect setting requests from mockData:', JSON.stringify(mockReactivationRequests));
-    setRequests([...mockReactivationRequests]); // Use spread to ensure a new array reference
-  }, []); // This effect runs once on mount
+  // Log to see what mockReactivationRequests contains when the page renders/re-renders
+  console.log('[AdminReactivationRequestsPage] Rendering. Current mockReactivationRequests:', JSON.stringify(mockReactivationRequests));
 
   const t = (key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
@@ -78,19 +71,16 @@ export default function AdminReactivationRequestsPage() {
 
   const handleUpdateRequestStatus = (id: string, newStatus: 'approved' | 'rejected') => {
     const requestIndexInMock = mockReactivationRequests.findIndex(req => req.id === id);
+    let emailForToast = "N/A";
+
     if (requestIndexInMock !== -1) {
+      emailForToast = mockReactivationRequests[requestIndexInMock].email;
       mockReactivationRequests[requestIndexInMock].status = newStatus;
+      forceRender(c => c + 1); // Force a re-render to reflect changes in the table
     }
 
-    setRequests(prevRequests =>
-      prevRequests.map(req =>
-        req.id === id ? { ...req, status: newStatus } : req
-      )
-    );
-
-    const requestEmail = requests.find(req => req.id === id)?.email || 'N/A';
     toast({
-      title: newStatus === 'approved' ? t('requestApprovedToast', requestEmail) : t('requestRejectedToast', requestEmail),
+      title: newStatus === 'approved' ? t('requestApprovedToast', emailForToast) : t('requestRejectedToast', emailForToast),
     });
   };
 
@@ -122,8 +112,8 @@ export default function AdminReactivationRequestsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {requests.length > 0 ? (
-              requests.map((request) => (
+            {mockReactivationRequests.length > 0 ? (
+              mockReactivationRequests.map((request) => (
                 <TableRow key={request.id}>
                   <TableCell className="font-medium">
                     <Button variant="link" asChild className="p-0 h-auto text-primary">

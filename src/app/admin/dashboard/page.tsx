@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Users, TreePine, ListChecks, BarChart3, MailWarning } from 'lucide-react';
 import { mockReactivationRequests } from '@/lib/mockData'; 
-import { useMemo } from 'react'; 
+// Removed useMemo as count is now calculated directly
+// import { useMemo } from 'react'; 
 
 const translations = {
   en: {
@@ -83,8 +84,8 @@ export default function AdminDashboardPage() {
   if (Array.isArray(mockReactivationRequests)) {
     pendingReactivationCount = mockReactivationRequests.filter(req => req.status === 'pending').length;
   }
-  console.log('[AdminDashboardPage] mockReactivationRequests:', mockReactivationRequests);
-  console.log('[AdminDashboardPage] pendingReactivationCount:', pendingReactivationCount);
+  // console.log('[AdminDashboardPage] mockReactivationRequests:', mockReactivationRequests);
+  // console.log('[AdminDashboardPage] pendingReactivationCount:', pendingReactivationCount);
 
 
   if (loading) return <p>{t('loading')}</p>;
