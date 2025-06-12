@@ -46,7 +46,7 @@ const Header: FC = () => {
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Logo />
         <nav className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
-          {!user && pathname !== '/' && (
+          {!user && pathname !== '/' && pathname !== '/auth/login' && (
             <Button variant="ghost" asChild>
               <Link href="/" className="flex items-center space-x-1">
                 <Home size={18} /> <span className="ml-1 hidden sm:inline">{t('home')}</span>
