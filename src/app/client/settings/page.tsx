@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input'; // Kept for potential future use
-import { Bell, Palette, Lock, Trash2, Languages } from 'lucide-react';
+import { Bell, Palette, Lock, Trash2 } from 'lucide-react'; // Removed Languages icon
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -21,22 +21,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+// Removed Select imports as language selection is moved to Header
 import React, { useState, useEffect } from 'react';
 
 const translations = {
   en: {
     pageTitle: "Account Settings",
     pageDescription: "Manage your notification preferences, appearance, and account security.",
-    languageSettingTitle: "Language",
-    languageSelectPlaceholder: "Select language",
-    languageHelpText: "Select your preferred language.",
+    // languageSettingTitle: "Language", // Commented out as it's moved
+    // languageSelectPlaceholder: "Select language",
+    // languageHelpText: "Select your preferred language. This setting is now available in the website header.",
     notificationsTitle: "Notifications",
     enableEmailNotificationsLabel: "Enable email notifications",
     appearanceTitle: "Appearance",
@@ -57,15 +51,15 @@ const translations = {
     settingsSavedToastDescription: "Your notification preferences have been updated.",
     accountDeletionToastTitle: "Account Deletion Requested",
     accountDeletionToastDescription: "Your account deletion process has started.",
-    languageUpdatedToastTitle: "Language Preference Updated",
-    languageUpdatedToastDescription: (langName: string) => `Language set to ${langName}. Content translation is partial in this prototype.`,
+    // languageUpdatedToastTitle: "Language Preference Updated", // No longer needed here
+    // languageUpdatedToastDescription: (langName: string) => `Language set to ${langName}. Content translation is partial in this prototype.`,
   },
   fr: {
     pageTitle: "Paramètres du Compte",
     pageDescription: "Gérez vos préférences de notification, votre apparence et la sécurité de votre compte.",
-    languageSettingTitle: "Langue",
-    languageSelectPlaceholder: "Sélectionnez la langue",
-    languageHelpText: "Sélectionnez votre langue préférée.",
+    // languageSettingTitle: "Langue",
+    // languageSelectPlaceholder: "Sélectionnez la langue",
+    // languageHelpText: "Sélectionnez votre langue préférée. Ce paramètre est maintenant disponible dans l'en-tête du site.",
     notificationsTitle: "Notifications",
     enableEmailNotificationsLabel: "Activer les notifications par e-mail",
     appearanceTitle: "Apparence",
@@ -86,15 +80,15 @@ const translations = {
     settingsSavedToastDescription: "Vos préférences de notification ont été mises à jour.",
     accountDeletionToastTitle: "Demande de suppression de compte",
     accountDeletionToastDescription: "Le processus de suppression de votre compte a commencé.",
-    languageUpdatedToastTitle: "Préférence linguistique mise à jour",
-    languageUpdatedToastDescription: (langName: string) => `Langue définie sur ${langName}. La traduction du contenu est partielle dans ce prototype.`,
+    // languageUpdatedToastTitle: "Préférence linguistique mise à jour",
+    // languageUpdatedToastDescription: (langName: string) => `Langue définie sur ${langName}. La traduction du contenu est partielle dans ce prototype.`,
   }
 };
 
 type TranslationKey = keyof typeof translations.en;
 
 export default function ClientSettingsPage() {
-  const { user, loading: authLoading, logout, language, setLanguage } = useAuth();
+  const { user, loading: authLoading, logout, language } = useAuth(); // Removed setLanguage as it's handled by Header
   const { toast } = useToast();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -122,14 +116,14 @@ export default function ClientSettingsPage() {
     document.documentElement.classList.toggle('dark', checked);
   };
 
-  const handleLanguageChange = (newLang: string) => {
-    setLanguage(newLang); // This now updates the global context
-    const langName = newLang === 'fr' ? 'Français' : 'English';
-    toast({ 
-      title: t('languageUpdatedToastTitle'), 
-      description: t('languageUpdatedToastDescription', langName)
-    });
-  };
+  // const handleLanguageChange = (newLang: string) => { // Function moved to Header
+  //   setLanguage(newLang); 
+  //   const langName = newLang === 'fr' ? 'Français' : 'English';
+  //   toast({ 
+  //     title: t('languageUpdatedToastTitle'), 
+  //     description: t('languageUpdatedToastDescription', langName)
+  //   });
+  // };
 
   const handleSaveChanges = () => {
     console.log("Settings saved (Notifications):", { notificationsEnabled });
@@ -185,6 +179,7 @@ export default function ClientSettingsPage() {
             </div>
           </SettingItem>
 
+          {/* Language selection section commented out as it's moved to Header
           <SettingItem icon={<Languages className="text-primary"/>} title={t('languageSettingTitle')}>
             <Select value={language} onValueChange={handleLanguageChange}>
               <SelectTrigger className="w-[200px]">
@@ -199,9 +194,12 @@ export default function ClientSettingsPage() {
               {t('languageHelpText')}
             </p>
           </SettingItem>
+          */}
 
           <SettingItem icon={<Lock className="text-primary"/>} title={t('passwordTitle')}>
-             <Button variant="outline">{t('changePasswordButton')}</Button>
+             <Button variant="outline" asChild>
+                <Link href="/client/profile">{t('changePasswordButton')}</Link>
+             </Button>
              <p className="text-xs text-muted-foreground mt-1">{t('passwordHelpText')}</p>
           </SettingItem>
           
@@ -265,3 +263,4 @@ const SettingItem: React.FC<SettingItemProps> = ({ icon, title, children }) => (
     </div>
   </div>
 );
+

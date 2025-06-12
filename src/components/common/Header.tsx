@@ -6,12 +6,14 @@ import Link from 'next/link';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu } from 'lucide-react';
+import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu, Languages } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Sheet, SheetTrigger, SheetContent, SheetClose } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import React from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils"; // Importation ajoutée ici
 
 const translations = {
   en: {
@@ -24,6 +26,9 @@ const translations = {
     logout: "Logout",
     login: "Login",
     openMenu: "Open menu",
+    language: "Language",
+    english: "English",
+    french: "Français",
   },
   fr: {
     home: "Accueil",
@@ -35,11 +40,14 @@ const translations = {
     logout: "Déconnexion",
     login: "Connexion",
     openMenu: "Ouvrir le menu",
+    language: "Langue",
+    english: "English",
+    french: "Français",
   }
 };
 
 const Header: FC = () => {
-  const { user, logout, language, loading: authLoading } = useAuth();
+  const { user, logout, language, setLanguage, loading: authLoading } = useAuth();
   const pathname = usePathname();
   const isMobile = useIsMobile();
 
@@ -48,13 +56,33 @@ const Header: FC = () => {
     return translations[lang]?.[key] || translations.en[key];
   };
 
+  const handleLanguageChange = (newLang: string) => {
+    setLanguage(newLang);
+  };
+
+  const LanguageSelector = ({ inSheet }: { inSheet?: boolean }) => (
+    <div className={cn("flex items-center", inSheet ? "w-full flex-col items-start gap-2 p-2" : "space-x-2")}>
+      {!inSheet && <Languages size={18} className="text-muted-foreground" />}
+      {inSheet && <label htmlFor="language-select-sheet" className="text-sm font-medium">{t('language')}:</label>}
+      <Select value={language} onValueChange={handleLanguageChange}>
+        <SelectTrigger id={inSheet ? "language-select-sheet" : "language-select-header"} className={cn(inSheet ? "w-full" : "w-[120px] h-9 text-xs")}>
+          <SelectValue placeholder={t('language')} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="en">{t('english')}</SelectItem>
+          <SelectItem value="fr">{t('french')}</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+
   const getNavLinks = (isSheetContext: boolean) => {
     const commonLinkClass = isSheetContext ? "w-full justify-start py-3 px-2 text-base" : "text-sm";
     const commonButtonVariant: "ghost" = "ghost";
 
     const links = [];
 
-    // Home link logic
     if (pathname !== '/') {
         links.push(
           <Button variant={commonButtonVariant} asChild key="home" className={commonLinkClass}>
@@ -107,7 +135,6 @@ const Header: FC = () => {
         </Button>
       );
     } else {
-      // Show Login button if not on homepage, login, register, or forgot password page
       if (
         pathname !== '/' &&
         pathname !== '/auth/login' &&
@@ -132,23 +159,22 @@ const Header: FC = () => {
   };
 
   const renderNavigation = () => {
-    if (authLoading) {
+    if (authLoading && isMobile === undefined) { // Show skeletons if auth or mobile check is loading
       return (
         <div className="flex items-center space-x-2 md:space-x-4">
+          <Skeleton className="h-8 w-20 rounded-md" /> {/* Language selector skeleton */}
           <Skeleton className="h-8 w-16 rounded-md" />
           <Skeleton className="h-8 w-20 rounded-md hidden sm:block" />
-          <Skeleton className="h-8 w-24 rounded-md hidden md:block" />
         </div>
       );
     }
-
+    
     if (isMobile === undefined) {
-      // Placeholder to prevent layout shift while determining screen size
       return (
-        <>
-          <div className="h-10 w-24 hidden md:flex items-center space-x-2">
-            <Skeleton className="h-8 w-16 rounded-md" />
+         <>
+          <div className="h-10 w-40 hidden md:flex items-center space-x-2"> {/* Adjusted width for lang selector + button */}
             <Skeleton className="h-8 w-20 rounded-md" />
+            <Skeleton className="h-8 w-16 rounded-md" />
           </div>
           <div className="h-10 w-10 md:hidden flex items-center justify-center">
             <Skeleton className="h-8 w-8 rounded-md" />
@@ -156,6 +182,7 @@ const Header: FC = () => {
         </>
       );
     }
+
 
     if (isMobile) {
       return (
@@ -165,13 +192,12 @@ const Header: FC = () => {
               <Menu size={24} />
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-[280px] p-4 pt-10 bg-card text-card-foreground">
+          <SheetContent side="right" className="w-[280px] p-4 pt-10 bg-card text-card-foreground flex flex-col">
              <div className="mb-6 px-2">
                 <Logo />
             </div>
-            <nav className="flex flex-col space-y-1">
+            <nav className="flex flex-col space-y-1 flex-grow">
               {getNavLinks(true).map((linkComponent, index) => {
-                // Ensure key is stable and component is valid
                 if (React.isValidElement(linkComponent)) {
                   return (
                     <SheetClose asChild key={linkComponent.key || `sheet-link-${index}`}>
@@ -182,6 +208,9 @@ const Header: FC = () => {
                 return null;
               })}
             </nav>
+            <div className="mt-auto border-t pt-4">
+              <LanguageSelector inSheet={true} />
+            </div>
           </SheetContent>
         </Sheet>
       );
@@ -189,9 +218,12 @@ const Header: FC = () => {
 
     // Desktop navigation
     return (
-      <nav className="flex items-center space-x-1 sm:space-x-2">
-        {getNavLinks(false)}
-      </nav>
+      <div className="flex items-center space-x-1 sm:space-x-2">
+        <LanguageSelector />
+        <nav className="flex items-center space-x-1 sm:space-x-2">
+          {getNavLinks(false)}
+        </nav>
+      </div>
     );
   };
 
