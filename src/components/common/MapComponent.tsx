@@ -3,9 +3,25 @@
 
 import type { FC } from 'react';
 import { useState, useEffect, useCallback } from 'react';
-import { GoogleMap, useJsApiLoader, MarkerF } from '@react-google-maps/api';
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
+import L, { type LatLngExpression } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+
+// Fix for default Leaflet icon path issue with bundlers like Webpack (used by Next.js)
+import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
+import iconUrl from 'leaflet/dist/images/marker-icon.png';
+import shadowUrl from 'leaflet/dist/images/marker-shadow.png';
+
+if (typeof window !== 'undefined') {
+  delete (L.Icon.Default.prototype as any)._getIconUrl;
+  L.Icon.Default.mergeOptions({
+    iconRetinaUrl: iconRetinaUrl.src,
+    iconUrl: iconUrl.src,
+    shadowUrl: shadowUrl.src,
+  });
+}
 
 interface TreeLocation {
   latitude: number;
@@ -24,12 +40,36 @@ interface MapComponentProps {
   containerStyle?: React.CSSProperties;
 }
 
-const defaultWorldCenter = { lat: 20, lng: 0 }; // Center of the world map-ish
+const defaultWorldCenter: LatLngExpression = [20, 0];
 const defaultWorldZoom = 2;
-const defaultUserViewCenter = { lat: 48.8566, lng: 2.3522 }; // Paris, if user denies geolocation
+const defaultUserViewCenter: LatLngExpression = [48.8566, 2.3522]; // Paris
 const defaultUserViewZoom = 5;
 const userPositionZoom = 14;
 const treeViewZoom = 15;
+
+const MapEventsHandler: FC<{
+  onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
+  setClickedPosition: (position: LatLngExpression | null) => void;
+}> = ({ onLocationSelect, setClickedPosition }) => {
+  useMapEvents({
+    click(e) {
+      if (onLocationSelect) {
+        const { lat, lng } = e.latlng;
+        setClickedPosition([lat, lng]);
+        onLocationSelect({ latitude: lat, longitude: lng });
+      }
+    },
+  });
+  return null;
+};
+
+const ChangeView: FC<{ center: LatLngExpression; zoom: number }> = ({ center, zoom }) => {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center, zoom);
+  }, [center, zoom, map]);
+  return null;
+};
 
 const MapComponent: FC<MapComponentProps> = ({
   trees,
@@ -42,133 +82,109 @@ const MapComponent: FC<MapComponentProps> = ({
 }) => {
   const containerStyle = customContainerStyle || { width: '100%', height: '400px' };
 
-  const { isLoaded, loadError } = useJsApiLoader({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
-    libraries: ['places'],
-  });
-
-  const [mapCenter, setMapCenter] = useState(initialCenterProp ? { lat: initialCenterProp.latitude, lng: initialCenterProp.longitude } : defaultWorldCenter);
+  const [mapCenter, setMapCenter] = useState<LatLngExpression>(initialCenterProp ? [initialCenterProp.latitude, initialCenterProp.longitude] : defaultWorldCenter);
   const [mapZoom, setMapZoom] = useState(initialZoomProp || defaultWorldZoom);
-  const [userMarkerPosition, setUserMarkerPosition] = useState<{ lat: number; lng: number } | null>(null);
-  const [selectedMarkerPosition, setSelectedMarkerPosition] = useState<{lat: number, lng: number} | null>(null);
+  const [userMarkerPosition, setUserMarkerPosition] = useState<LatLngExpression | null>(null);
+  const [clickedPosition, setClickedPosition] = useState<LatLngExpression | null>(null);
+  const [isLoading, setIsLoading] = useState(true); // Used for initial setup, geolocation
 
   useEffect(() => {
-    if (!isLoaded) return;
+    setIsLoading(true);
+    let active = true; // Prevent state updates on unmounted component
+
+    const setInitialView = (center: LatLngExpression, zoom: number) => {
+      if (active) {
+        setMapCenter(center);
+        setMapZoom(zoom);
+        setIsLoading(false);
+      }
+    };
 
     if (showUserPosition && !interactive && (!trees || trees.length === 0)) {
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           (position) => {
-            const pos = {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude,
-            };
-            setMapCenter(pos);
-            setUserMarkerPosition(pos);
-            setMapZoom(userPositionZoom);
+            const pos: LatLngExpression = [position.coords.latitude, position.coords.longitude];
+            if (active) {
+              setUserMarkerPosition(pos);
+              setInitialView(pos, userPositionZoom);
+            }
           },
           () => {
-            console.warn("Geolocation failed or permission denied. Showing default user view location.");
-            setMapCenter(defaultUserViewCenter);
-            setMapZoom(defaultUserViewZoom);
+            console.warn("Geolocation failed or permission denied.");
+            setInitialView(defaultUserViewCenter, defaultUserViewZoom);
           }
         );
       } else {
-        console.warn("Browser doesn't support geolocation. Showing default user view location.");
-        setMapCenter(defaultUserViewCenter);
-        setMapZoom(defaultUserViewZoom);
+        console.warn("Browser doesn't support geolocation.");
+        setInitialView(defaultUserViewCenter, defaultUserViewZoom);
       }
     } else if (trees && trees.length > 0 && !interactive) {
       const firstTree = trees[0];
-      setMapCenter({ lat: firstTree.latitude, lng: firstTree.longitude });
-      setMapZoom(initialZoomProp || treeViewZoom);
+      setInitialView([firstTree.latitude, firstTree.longitude], initialZoomProp || treeViewZoom);
     } else if (interactive) {
       if (initialCenterProp) {
-        setMapCenter({lat: initialCenterProp.latitude, lng: initialCenterProp.longitude});
-        setSelectedMarkerPosition({lat: initialCenterProp.latitude, lng: initialCenterProp.longitude});
-        setMapZoom(initialZoomProp || treeViewZoom);
+        const initialPos: LatLngExpression = [initialCenterProp.latitude, initialCenterProp.longitude];
+        setClickedPosition(initialPos);
+        setInitialView(initialPos, initialZoomProp || treeViewZoom);
       } else {
-        // Interactive mode, no initial center, try user location for initial view or default
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
-            (position) => {
-              const pos = { lat: position.coords.latitude, lng: position.coords.longitude };
-              setMapCenter(pos);
-              setMapZoom(userPositionZoom);
-            }, () => { setMapCenter(defaultUserViewCenter); setMapZoom(defaultUserViewZoom); }
+            (position) => setInitialView([position.coords.latitude, position.coords.longitude], userPositionZoom),
+            () => setInitialView(defaultUserViewCenter, defaultUserViewZoom)
           );
         } else {
-          setMapCenter(defaultUserViewCenter);
-          setMapZoom(defaultUserViewZoom);
+          setInitialView(defaultUserViewCenter, defaultUserViewZoom);
         }
       }
     } else {
-        // Default case, not showing user position, no trees, not interactive (e.g. generic map on homepage if showUserPosition is false)
-        setMapCenter(initialCenterProp ? { lat: initialCenterProp.latitude, lng: initialCenterProp.longitude } : defaultWorldCenter);
-        setMapZoom(initialZoomProp || defaultWorldZoom);
+      setInitialView(initialCenterProp ? [initialCenterProp.latitude, initialCenterProp.longitude] : defaultWorldCenter, initialZoomProp || defaultWorldZoom);
     }
-  }, [isLoaded, showUserPosition, interactive, trees, initialCenterProp, initialZoomProp]);
+    
+    return () => { active = false; };
 
-  const handleMapClick = useCallback((event: google.maps.MapMouseEvent) => {
-    if (interactive && onLocationSelect && event.latLng) {
-      const lat = event.latLng.lat();
-      const lng = event.latLng.lng();
-      setSelectedMarkerPosition({ lat, lng });
-      onLocationSelect({ latitude: lat, longitude: lng });
-    }
-  }, [interactive, onLocationSelect]);
+  }, [showUserPosition, interactive, trees, initialCenterProp, initialZoomProp]);
 
-  if (loadError) {
+  if (isLoading) {
     return (
-        <Card className="w-full overflow-hidden shadow-lg">
-            <CardContent className="p-4 flex items-center justify-center" style={containerStyle}>
-                <p className="text-destructive text-center">Error loading Google Maps. Please ensure you have provided a valid API key in your .env file (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) and have an internet connection.</p>
-            </CardContent>
-        </Card>
-    );
-  }
-
-  if (!isLoaded) {
-    return (
-        <Card className="w-full overflow-hidden shadow-lg">
-            <CardContent className="p-0">
-              <div style={containerStyle}>
-                <Skeleton className="w-full h-full" />
-              </div>
-            </CardContent>
-        </Card>
+      <Card className="w-full overflow-hidden shadow-lg">
+        <CardContent className="p-0">
+          <div style={containerStyle}>
+            <Skeleton className="w-full h-full" />
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
     <Card className="w-full overflow-hidden shadow-lg">
       <CardContent className="p-0">
-        <GoogleMap
-          mapContainerStyle={containerStyle}
-          center={mapCenter}
-          zoom={mapZoom}
-          onClick={handleMapClick}
-          options={{
-            streetViewControl: false,
-            mapTypeControl: false,
-            fullscreenControl: true,
-            zoomControl: true,
-          }}
-        >
-          {showUserPosition && userMarkerPosition && !interactive && (
-            <MarkerF position={userMarkerPosition} title="Your Location" />
+        <MapContainer center={mapCenter} zoom={mapZoom} style={containerStyle} scrollWheelZoom={true}>
+          <ChangeView center={mapCenter} zoom={mapZoom} />
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          {interactive && (
+            <MapEventsHandler onLocationSelect={onLocationSelect} setClickedPosition={setClickedPosition} />
           )}
-          {interactive && selectedMarkerPosition && (
-            <MarkerF position={selectedMarkerPosition} title="Selected Location" />
+          {interactive && clickedPosition && (
+            <Marker position={clickedPosition} title="Selected Location" />
+          )}
+          {showUserPosition && userMarkerPosition && !interactive && (
+            <Marker position={userMarkerPosition} title="Your Location" />
           )}
           {!interactive && trees && trees.map(tree => (
-            <MarkerF
+            <Marker
               key={tree.id}
-              position={{ lat: tree.latitude, lng: tree.longitude }}
+              position={[tree.latitude, tree.longitude]}
               title={tree.name || `Tree ${tree.id}`}
-            />
+            >
+              {tree.name && <Popup>{tree.name}</Popup>}
+            </Marker>
           ))}
-        </GoogleMap>
+        </MapContainer>
       </CardContent>
     </Card>
   );
