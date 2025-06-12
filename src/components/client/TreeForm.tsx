@@ -14,16 +14,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-// import MapComponent from '@/components/common/MapComponent'; // Removed static import
+// Revert to static import for MapComponent
+import MapComponent from '@/components/common/MapComponent';
 import { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { Skeleton } from '@/components/ui/skeleton';
-
-const MapComponentWithNoSSR = dynamic(() => import('@/components/common/MapComponent'), {
-  ssr: false,
-  loading: () => <Skeleton className="w-full h-[400px]" />
-});
-
+// Skeleton might not be needed if MapComponent placeholder doesn't use it for loading state
 
 const treeFormSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
@@ -152,7 +146,8 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         <CardHeader><CardTitle className="font-headline">Location</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">Click on the map to set location or enter coordinates manually.</p>
-          <MapComponentWithNoSSR interactive onLocationSelect={handleLocationSelect} center={ selectedLocation ? {latitude: selectedLocation.latitude, longitude: selectedLocation.longitude} : undefined} />
+          {/* MapComponent uses default width/height from its own definition if containerStyle not provided */}
+          <MapComponent interactive onLocationSelect={handleLocationSelect} center={ selectedLocation ? {latitude: selectedLocation.latitude, longitude: selectedLocation.longitude} : undefined} />
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

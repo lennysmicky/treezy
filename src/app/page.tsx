@@ -3,18 +3,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+// Revert to static import for MapComponent
+import MapComponent from '@/components/common/MapComponent';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth'; // Import useAuth
-import { Skeleton } from '@/components/ui/skeleton';
-
-const MapComponentWithNoSSR = dynamic(() => import('@/components/common/MapComponent'), {
-  ssr: false,
-  loading: () => <Skeleton className="w-full h-[450px]" />
-});
-
+// Skeleton might not be needed if MapComponent placeholder doesn't use it directly for loading state
 
 const translations = {
   en: {
@@ -82,7 +77,8 @@ export default function HomePage() {
 
       <section>
         <h2 className="text-3xl font-semibold text-center mb-8">{t('trackVisuallyTitle')}</h2>
-        <MapComponentWithNoSSR showUserPosition={true} width="100%" height="450px" />
+        {/* Revert to using containerStyle for the placeholder MapComponent */}
+        <MapComponent showUserPosition={true} containerStyle={{ height: '450px', width: '100%' }} />
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">

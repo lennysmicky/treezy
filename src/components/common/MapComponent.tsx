@@ -2,27 +2,9 @@
 'use client';
 
 import type { FC } from 'react';
-import { useState, useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
-import L, { type LatLngExpression } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-// Card and CardContent are removed from direct map wrapping, but Skeleton might still use Card if styled that way.
-// For the map itself, we'll use a div with Tailwind classes.
-import { Skeleton } from '@/components/ui/skeleton';
-
-// Fix for default Leaflet icon path issue with bundlers like Webpack (used by Next.js)
-import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
-import iconUrl from 'leaflet/dist/images/marker-icon.png';
-import shadowUrl from 'leaflet/dist/images/marker-shadow.png';
-
-if (typeof window !== 'undefined') {
-  delete (L.Icon.Default.prototype as any)._getIconUrl;
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: iconRetinaUrl.src,
-    iconUrl: iconUrl.src,
-    shadowUrl: shadowUrl.src,
-  });
-}
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { MapPin } from 'lucide-react';
+import Image from 'next/image';
 
 interface TreeLocation {
   latitude: number;
@@ -38,176 +20,99 @@ interface MapComponentProps {
   interactive?: boolean;
   onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
   showUserPosition?: boolean;
-  width?: string; // e.g., "100%", "500px"
-  height?: string; // e.g., "400px", "50vh"
+  containerStyle?: React.CSSProperties; // Reverted to containerStyle
+  width?: string; // Kept for potential use, but placeholder primarily uses containerStyle
+  height?: string; // Kept for potential use, but placeholder primarily uses containerStyle
 }
-
-const defaultWorldCenter: LatLngExpression = [20, 0];
-const defaultWorldZoom = 2;
-const defaultUserViewCenter: LatLngExpression = [48.8566, 2.3522]; // Paris
-const defaultUserViewZoom = 5;
-const userPositionZoom = 14;
-const treeViewZoom = 15;
-
-const MapEventsHandler: FC<{
-  onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
-  setClickedPosition: (position: LatLngExpression | null) => void;
-}> = ({ onLocationSelect, setClickedPosition }) => {
-  useMapEvents({
-    click(e) {
-      if (onLocationSelect) {
-        const { lat, lng } = e.latlng;
-        setClickedPosition([lat, lng]);
-        onLocationSelect({ latitude: lat, longitude: lng });
-      }
-    },
-  });
-  return null;
-};
-
-const ChangeView: FC<{ center: LatLngExpression; zoom: number }> = ({ center, zoom }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (map && center && typeof zoom === 'number') {
-      map.setView(center, zoom);
-    }
-  }, [center, zoom, map]);
-  return null;
-};
 
 const MapComponent: FC<MapComponentProps> = ({
   trees,
-  center: initialCenterProp,
-  zoom: initialZoomProp,
+  center,
+  zoom,
   interactive = false,
   onLocationSelect,
   showUserPosition = false,
-  width: customWidth = '100%',
-  height: customHeight = '400px',
+  containerStyle, // Use containerStyle
 }) => {
-  const outerContainerStyle = useMemo(() => ({
-    width: customWidth,
-    height: customHeight,
-  }), [customWidth, customHeight]);
+  const defaultCenter = { latitude: 40.7128, longitude: -74.0060 };
+  const displayCenter = center || (trees && trees.length > 0 ? trees[0] : defaultCenter);
+  const displayZoom = zoom || (trees && trees.length > 0 ? 12 : 5);
 
-  const mapContainerStyle = useMemo(() => ({
-    height: '100%',
-    width: '100%',
-  }), []);
-
-  const [mapCenter, setMapCenter] = useState<LatLngExpression>(initialCenterProp ? [initialCenterProp.latitude, initialCenterProp.longitude] : defaultWorldCenter);
-  const [mapZoom, setMapZoom] = useState(initialZoomProp || defaultWorldZoom);
-  const [userMarkerPosition, setUserMarkerPosition] = useState<LatLngExpression | null>(null);
-  const [clickedPosition, setClickedPosition] = useState<LatLngExpression | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    setIsLoading(true);
-    let active = true;
-
-    const setInitialView = (center: LatLngExpression, zoom: number) => {
-      if (active) {
-        setMapCenter(center);
-        setMapZoom(zoom);
-        setIsLoading(false);
-      }
-    };
-
-    if (showUserPosition && !interactive && (!trees || trees.length === 0)) {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const pos: LatLngExpression = [position.coords.latitude, position.coords.longitude];
-            if (active) {
-              setUserMarkerPosition(pos);
-              setInitialView(pos, userPositionZoom);
-            }
-          },
-          () => {
-            console.warn("Geolocation failed or permission denied.");
-            setInitialView(defaultUserViewCenter, defaultUserViewZoom);
-          }
-        );
-      } else {
-        console.warn("Browser doesn't support geolocation.");
-        setInitialView(defaultUserViewCenter, defaultUserViewZoom);
-      }
-    } else if (trees && trees.length > 0 && !interactive) {
-      const firstTree = trees[0];
-      setInitialView([firstTree.latitude, firstTree.longitude], initialZoomProp || treeViewZoom);
-    } else if (interactive) {
-      if (initialCenterProp && typeof initialCenterProp.latitude === 'number' && typeof initialCenterProp.longitude === 'number') {
-        const initialPos: LatLngExpression = [initialCenterProp.latitude, initialCenterProp.longitude];
-        if (active) setClickedPosition(initialPos);
-        setInitialView(initialPos, initialZoomProp || treeViewZoom);
-      } else {
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            (position) => {
-                const currentPos: LatLngExpression = [position.coords.latitude, position.coords.longitude];
-                if(active) setInitialView(currentPos, userPositionZoom);
-            },
-            () => {
-                if(active) setInitialView(defaultUserViewCenter, defaultUserViewZoom);
-            }
-          );
-        } else {
-            if(active) setInitialView(defaultUserViewCenter, defaultUserViewZoom);
-        }
-      }
-    } else {
-      setInitialView(initialCenterProp ? [initialCenterProp.latitude, initialCenterProp.longitude] : defaultWorldCenter, initialZoomProp || defaultWorldZoom);
+  const handleMapClick = () => {
+    if (interactive && onLocationSelect) {
+      onLocationSelect({ latitude: displayCenter.latitude, longitude: displayCenter.longitude });
     }
-    
-    return () => { active = false; };
+  };
 
-  }, [showUserPosition, interactive, trees, initialCenterProp, initialZoomProp]);
+  const pins = [
+    { x: '20%', y: '30%', color: 'hsl(var(--primary))' },
+    { x: '50%', y: '60%', color: 'hsl(var(--accent))' },
+    { x: '75%', y: '40%', color: 'hsl(var(--secondary))' },
+  ];
 
-
-  if (isLoading) {
-    return (
-      // The Skeleton can still be sized using the outerContainerStyle or direct style prop
-      <div style={outerContainerStyle} className="bg-muted rounded-lg shadow-lg border">
-        <Skeleton className="w-full h-full" />
-      </div>
-    );
-  }
+  // Determine the effective style for the outer div
+  const effectiveStyle = containerStyle || { width: '100%', height: '400px' };
 
   return (
-    <div style={outerContainerStyle} className="overflow-hidden shadow-lg rounded-lg border bg-card">
-      <MapContainer
-        center={mapCenter}
-        zoom={mapZoom}
-        style={mapContainerStyle} // MapContainer fills the sized parent div
-        scrollWheelZoom={true}
-      >
-        <ChangeView center={mapCenter} zoom={mapZoom} />
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {interactive && (
-          <MapEventsHandler onLocationSelect={onLocationSelect} setClickedPosition={setClickedPosition} />
-        )}
-        {/* Marker for the clicked position in interactive mode */}
-        {interactive && clickedPosition && (
-          <Marker position={clickedPosition} title="Selected Location" />
-        )}
-        {/* Marker for user's current position if showUserPosition is true and not interactive */}
-        {showUserPosition && userMarkerPosition && !interactive && (
-          <Marker position={userMarkerPosition} title="Your Location" />
-        )}
-        {/* Markers for trees if not interactive */}
-        {!interactive && trees && trees.map(tree => (
-          <Marker
-            key={tree.id} // Key for React list
-            position={[tree.latitude, tree.longitude]}
-            title={tree.name || `Tree ${tree.id}`}
-          >
-            {tree.name && <Popup>{tree.name}</Popup>}
-          </Marker>
-        ))}
-      </MapContainer>
+    // The main div takes the styling for width and height
+    <div style={effectiveStyle} className="overflow-hidden shadow-lg rounded-lg border bg-card">
+      <div
+          className="relative w-full h-full bg-muted cursor-pointer flex flex-col" // Ensure it fills the parent
+          onClick={handleMapClick}
+          role={interactive ? "button" : undefined}
+          tabIndex={interactive ? 0 : undefined}
+          aria-label={interactive ? "Select location on map" : "Map view"}
+        >
+        <CardHeader className="pb-2 z-10 bg-card/80 backdrop-blur-sm rounded-t-lg">
+          <CardTitle className="font-headline flex items-center text-lg">
+            <MapPin className="w-5 h-5 mr-2 text-primary" />
+            Interactive Map Placeholder
+          </CardTitle>
+          {interactive && <CardDescription className="text-xs">Click on the map to select a location.</CardDescription>}
+        </CardHeader>
+        <div className="relative flex-grow w-full h-full"> {/* This div will contain the image and pins */}
+            <Image
+              src={`https://placehold.co/800x600.png?text=Map+View\\nLat:${displayCenter.latitude.toFixed(2)},Lon:${displayCenter.longitude.toFixed(2)}\\nZoom:${displayZoom}`}
+              alt="Map placeholder"
+              layout="fill"
+              objectFit="cover"
+              data-ai-hint="world map"
+            />
+            {!trees?.length && !interactive && showUserPosition && (
+              <div
+                className="absolute rounded-full w-3 h-3 bg-blue-500 border-2 border-white shadow-md"
+                style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+                title="Your Approximate Position"
+              ></div>
+            )}
+            {trees && trees.map((tree, index) => (
+              <div
+                key={tree.id}
+                className="absolute rounded-full w-2.5 h-2.5 border-2 border-white shadow"
+                style={{
+                  top: `${20 + (index * 15)}%`,
+                  left: `${30 + (index * 10)}%`,
+                  backgroundColor: `hsl(var(--chart-${(index % 5) + 1}))`,
+                  transform: 'translate(-50%, -50%)'
+                }}
+                title={tree.name}
+              ></div>
+            ))}
+            {!trees?.length && !interactive && !showUserPosition && pins.map((pin, index) => (
+              <div
+                key={`pin-${index}`}
+                className="absolute rounded-full w-2.5 h-2.5 shadow"
+                style={{
+                  top: pin.y,
+                  left: pin.x,
+                  backgroundColor: pin.color,
+                  transform: 'translate(-50%, -50%)'
+                }}
+                title="Sample location"
+              ></div>
+            ))}
+        </div>
+      </div>
     </div>
   );
 };
