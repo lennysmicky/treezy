@@ -7,6 +7,7 @@ import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList } from 'lucide-react';
+import { usePathname } from 'next/navigation'; // Import usePathname
 
 const translations = {
   en: {
@@ -33,6 +34,7 @@ const translations = {
 
 const Header: FC = () => {
   const { user, logout, language } = useAuth();
+  const pathname = usePathname(); // Get current pathname
 
   const t = (key: keyof typeof translations.en) => {
     return translations[language as 'en' | 'fr']?.[key] || translations.en[key];
@@ -43,7 +45,7 @@ const Header: FC = () => {
       <div className="container mx-auto px-4 py-3 flex justify-between items-center">
         <Logo />
         <nav className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
-          {!user && (
+          {!user && pathname !== '/' && ( // Condition updated
             <Button variant="ghost" asChild>
               <Link href="/" className="flex items-center space-x-1">
                 <Home size={18} /> <span className="ml-1">{t('home')}</span>
