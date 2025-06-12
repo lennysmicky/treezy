@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { ShieldAlert, Mail, LogIn } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+// import { useToast } from '@/hooks/use-toast'; // No longer needed for this page
+import { useRouter } from 'next/navigation'; // Import useRouter
 
 const translations = {
   en: {
@@ -14,40 +15,35 @@ const translations = {
     pageDescription: "Your access to My Tree is currently suspended.",
     reasonMessage: "This may be due to a violation of our terms of service or other administrative reasons.",
     contactAdminPrompt: "Please contact the administration for more information or to request account reactivation.",
-    contactAdminButton: "Contact Administration",
+    requestReactivationButton: "Request Reactivation", // Changed button text
     backToLoginButton: "Back to Login",
-    contactAdminToastTitle: "Contact Admin (Simulated)",
-    contactAdminToastDescription: "In a real application, this would open a contact form or your email client.",
+    // contactAdminToastTitle: "Contact Admin (Simulated)", // Toast removed
+    // contactAdminToastDescription: "In a real application, this would open a contact form or your email client.", // Toast removed
   },
   fr: {
     pageTitle: "Compte Suspendu",
     pageDescription: "Votre accès à My Tree est actuellement suspendu.",
     reasonMessage: "Cela peut être dû à une violation de nos conditions d'utilisation ou à d'autres raisons administratives.",
     contactAdminPrompt: "Veuillez contacter l'administration pour plus d'informations ou pour demander la réactivation de votre compte.",
-    contactAdminButton: "Contacter l'Administration",
+    requestReactivationButton: "Demander la Réactivation", // Changed button text
     backToLoginButton: "Retour à la Connexion",
-    contactAdminToastTitle: "Contacter l'Admin (Simulation)",
-    contactAdminToastDescription: "Dans une application réelle, cela ouvrirait un formulaire de contact ou votre client de messagerie.",
+    // contactAdminToastTitle: "Contacter l'Admin (Simulation)", // Toast removed
+    // contactAdminToastDescription: "Dans une application réelle, cela ouvrirait un formulaire de contact ou votre client de messagerie.", // Toast removed
   }
 };
 
 export default function SuspendedAccountPage() {
   const { language } = useAuth();
-  const { toast } = useToast();
+  // const { toast } = useToast(); // No longer needed
+  const router = useRouter(); // Initialize router
 
   const t = (key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
   };
 
-  const handleContactAdmin = () => {
-    // Simulate contacting admin
-    toast({
-      title: t('contactAdminToastTitle'),
-      description: t('contactAdminToastDescription'),
-    });
-    // In a real app, this might be:
-    // window.location.href = "mailto:admin@mytree.com?subject=Account Suspension Inquiry";
+  const handleRequestReactivation = () => {
+    router.push('/auth/request-reactivation');
   };
 
   return (
@@ -61,9 +57,9 @@ export default function SuspendedAccountPage() {
         <CardContent className="space-y-4 text-center">
           <p className="text-muted-foreground">{t('reasonMessage')}</p>
           <p>{t('contactAdminPrompt')}</p>
-          <Button onClick={handleContactAdmin} variant="outline" className="w-full md:w-auto">
+          <Button onClick={handleRequestReactivation} variant="outline" className="w-full md:w-auto">
             <Mail className="mr-2 h-4 w-4" />
-            {t('contactAdminButton')}
+            {t('requestReactivationButton')}
           </Button>
         </CardContent>
         <CardFooter className="flex justify-center">
