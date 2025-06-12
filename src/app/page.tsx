@@ -16,7 +16,6 @@ const translations = {
     signUp: "Sign Up",
     login: "Login",
     trackVisuallyTitle: "Track Your Trees Visually",
-    mapPlaceholder: "(Placeholder: Interactive map displaying tree locations will appear here)",
     featureRecordsTitle: "Detailed Tree Records",
     featureRecordsDesc: "Log species, age, health status, and location for every tree you care about.",
     featureUploadsTitle: "Image Uploads & Notes",
@@ -35,7 +34,6 @@ const translations = {
     signUp: "Inscription",
     login: "Connexion",
     trackVisuallyTitle: "Suivez vos Arbres Visuellement",
-    mapPlaceholder: "(Espace réservé : Une carte interactive affichant l'emplacement des arbres apparaîtra ici)",
     featureRecordsTitle: "Dossiers Détaillés des Arbres",
     featureRecordsDesc: "Enregistrez l'espèce, l'âge, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
     featureUploadsTitle: "Téléchargements d'Images & Notes",
@@ -78,9 +76,6 @@ export default function HomePage() {
       <section>
         <h2 className="text-3xl font-semibold text-center mb-8">{t('trackVisuallyTitle')}</h2>
         <MapComponent />
-        <p className="text-center mt-4 text-muted-foreground">
-          {t('mapPlaceholder')}
-        </p>
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
