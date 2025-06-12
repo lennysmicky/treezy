@@ -1,3 +1,6 @@
+
+'use client';
+
 import type { FC } from 'react';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,30 +23,50 @@ interface MapComponentProps {
 const MapComponent: FC<MapComponentProps> = ({ trees, center, zoom, interactive = false, onLocationSelect }) => {
   // In a real implementation, you'd integrate a map library here, e.g., Vis.GL or Leaflet.
   // For now, it's a static placeholder.
+
+  const handleMapClick = () => {
+    if (interactive && onLocationSelect) {
+      // Using Central Park, New York as demo coordinates
+      onLocationSelect({ latitude: 40.7829, longitude: -73.9654 });
+    }
+  };
+
+  const placeholderText = interactive
+    ? "Carte Interactive (Cliquez pour sélectionner des coordonnées de démonstration)"
+    : "Carte Interactive (Lieux des Arbres)";
+
   return (
     <Card className="w-full overflow-hidden shadow-lg">
       <CardContent className="p-0">
-        <div className="relative w-full aspect-[16/9] bg-gray-200">
-          <Image 
-            src="https://placehold.co/800x450.png" 
-            alt="Map placeholder showing tree locations" 
+        <div
+          className="relative w-full aspect-[16/9] bg-gray-200"
+          onClick={handleMapClick}
+          style={{ cursor: interactive ? 'pointer' : 'default' }}
+          role={interactive ? 'button' : undefined}
+          tabIndex={interactive ? 0 : undefined}
+          onKeyDown={interactive ? (e) => (e.key === 'Enter' || e.key === ' ') && handleMapClick() : undefined}
+        >
+          <Image
+            src="https://placehold.co/800x450.png"
+            alt="Map placeholder showing tree locations"
             layout="fill"
             objectFit="cover"
             data-ai-hint="world map"
           />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-            <p className="text-white text-xl font-semibold p-4 bg-black/50 rounded-md">
-              {interactive ? "Interactive Map (Location Picker)" : "Interactive Map (Tree Locations)"}
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none">
+            <p className="text-white text-lg text-center font-semibold p-4 bg-black/50 rounded-md">
+              {placeholderText}
             </p>
           </div>
           {/* Example of how tree markers could be hinted if the map was real */}
-          {trees && trees.map((tree, index) => (
-            <div 
-              key={tree.id} 
-              className="absolute w-3 h-3 bg-primary rounded-full border-2 border-white"
-              style={{ 
-                left: `${(index * 5 + 10)}%`, // Dummy positioning
-                top: `${(index * 7 + 15)}%`   // Dummy positioning
+          {trees && !interactive && trees.map((tree, index) => (
+            <div
+              key={tree.id}
+              className="absolute w-3 h-3 bg-primary rounded-full border-2 border-white pointer-events-none"
+              style={{
+                // Dummy positioning - adjust if needed for better visual representation
+                left: `${(10 + (index * 15)) % 80 + 10}%`,
+                top: `${(15 + (index * 20)) % 70 + 15}%`
               }}
               title={tree.name || `Tree ${tree.id}`}
             />
