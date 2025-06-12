@@ -60,13 +60,25 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
   const watchedLongitude = watch("longitude");
 
   useEffect(() => {
+    // When selectedLocation changes (e.g. from map click), update form values
     if (selectedLocation) {
-      setValue('latitude', selectedLocation.latitude);
-      setValue('longitude', selectedLocation.longitude);
-      // Potentially reverse geocode to get address here if map provides it
-      // For now, manual address input
+      setValue('latitude', selectedLocation.latitude, { shouldValidate: true });
+      setValue('longitude', selectedLocation.longitude, { shouldValidate: true });
+      // Address is manually entered or could be reverse-geocoded if that feature were added
     }
   }, [selectedLocation, setValue]);
+  
+  useEffect(() => {
+    // When form values for lat/lng change (e.g. manual input), update selectedLocation for map centering
+    // But only if they are different from the current selectedLocation to avoid loops
+    if (selectedLocation?.latitude !== watchedLatitude || selectedLocation?.longitude !== watchedLongitude) {
+      if (typeof watchedLatitude === 'number' && typeof watchedLongitude === 'number' && 
+          !isNaN(watchedLatitude) && !isNaN(watchedLongitude)) {
+        setSelectedLocation({latitude: watchedLatitude, longitude: watchedLongitude});
+      }
+    }
+  }, [watchedLatitude, watchedLongitude, selectedLocation]);
+
 
   const handleLocationSelect = (location: { latitude: number; longitude: number }) => {
     setSelectedLocation(location);
@@ -147,7 +159,12 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">Click on the map to set location or enter coordinates manually.</p>
           {/* MapComponent uses default width/height from its own definition if containerStyle not provided */}
-          <MapComponent interactive onLocationSelect={handleLocationSelect} center={ selectedLocation ? {latitude: selectedLocation.latitude, longitude: selectedLocation.longitude} : undefined} />
+          <MapComponent 
+            interactive 
+            onLocationSelect={handleLocationSelect} 
+            center={ selectedLocation ? {latitude: watchedLatitude, longitude: watchedLongitude} : undefined}
+            containerStyle={{ height: '300px', width: '100%' }} // Provide explicit style for TreeForm
+          />
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

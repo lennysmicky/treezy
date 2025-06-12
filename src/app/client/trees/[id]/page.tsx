@@ -184,7 +184,7 @@ export default function TreeDetailPage() {
                   <div className="mt-3 rounded-md overflow-hidden">
                      {/* Revert to using containerStyle for the placeholder MapComponent */}
                      <MapComponent 
-                        trees={[tree]} 
+                        trees={[{...tree.location, id: tree.id, name: tree.name}]} 
                         center={tree.location} 
                         zoom={15} 
                         containerStyle={{ height: '256px', width: '100%' }}

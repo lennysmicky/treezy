@@ -9,7 +9,7 @@ import Image from 'next/image';
 interface TreeLocation {
   latitude: number;
   longitude: number;
-  id: string;
+  id: string; // Added id for key prop when mapping trees
   name?: string;
 }
 
@@ -20,9 +20,8 @@ interface MapComponentProps {
   interactive?: boolean;
   onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
   showUserPosition?: boolean;
-  containerStyle?: React.CSSProperties; // Reverted to containerStyle
-  width?: string; // Kept for potential use, but placeholder primarily uses containerStyle
-  height?: string; // Kept for potential use, but placeholder primarily uses containerStyle
+  containerStyle?: React.CSSProperties; // For placeholder, direct style is fine
+  // Removed width/height props as placeholder used containerStyle
 }
 
 const MapComponent: FC<MapComponentProps> = ({
@@ -32,26 +31,27 @@ const MapComponent: FC<MapComponentProps> = ({
   interactive = false,
   onLocationSelect,
   showUserPosition = false,
-  containerStyle, // Use containerStyle
+  containerStyle,
 }) => {
-  const defaultCenter = { latitude: 40.7128, longitude: -74.0060 };
+  const defaultCenter = { latitude: 40.7128, longitude: -74.0060 }; // Default to New York
   const displayCenter = center || (trees && trees.length > 0 ? trees[0] : defaultCenter);
   const displayZoom = zoom || (trees && trees.length > 0 ? 12 : 5);
 
   const handleMapClick = () => {
     if (interactive && onLocationSelect) {
+      // Simulate selecting the center for simplicity with placeholder
       onLocationSelect({ latitude: displayCenter.latitude, longitude: displayCenter.longitude });
     }
   };
 
-  const pins = [
-    { x: '20%', y: '30%', color: 'hsl(var(--primary))' },
-    { x: '50%', y: '60%', color: 'hsl(var(--accent))' },
-    { x: '75%', y: '40%', color: 'hsl(var(--secondary))' },
+  // Example pins for placeholder when no trees and not interactive mode without user position
+  const examplePins = [
+    { x: '20%', y: '30%', color: 'hsl(var(--primary))', title: 'Sample Location 1' },
+    { x: '50%', y: '60%', color: 'hsl(var(--accent))', title: 'Sample Location 2' },
+    { x: '75%', y: '40%', color: 'hsl(var(--secondary))', title: 'Sample Location 3' },
   ];
 
-  // Determine the effective style for the outer div
-  const effectiveStyle = containerStyle || { width: '100%', height: '400px' };
+  const effectiveStyle = containerStyle || { width: '100%', height: '400px' }; // Default size
 
   return (
     // The main div takes the styling for width and height
@@ -72,33 +72,34 @@ const MapComponent: FC<MapComponentProps> = ({
         </CardHeader>
         <div className="relative flex-grow w-full h-full"> {/* This div will contain the image and pins */}
             <Image
-              src={`https://placehold.co/800x600.png?text=Map+View\\nLat:${displayCenter.latitude.toFixed(2)},Lon:${displayCenter.longitude.toFixed(2)}\\nZoom:${displayZoom}`}
+              src={`https://placehold.co/800x600.png?text=Map+View%0ALat:${displayCenter.latitude.toFixed(2)},Lon:${displayCenter.longitude.toFixed(2)}%0AZoom:${displayZoom}`}
               alt="Map placeholder"
               layout="fill"
               objectFit="cover"
               data-ai-hint="world map"
             />
-            {!trees?.length && !interactive && showUserPosition && (
+            {showUserPosition && !trees?.length && !interactive && ( // User position marker
               <div
                 className="absolute rounded-full w-3 h-3 bg-blue-500 border-2 border-white shadow-md"
                 style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
-                title="Your Approximate Position"
+                title="Your Approximate Position (Simulated)"
               ></div>
             )}
-            {trees && trees.map((tree, index) => (
+            {trees && trees.length > 0 && trees.map((tree, index) => ( // Tree markers
               <div
                 key={tree.id}
                 className="absolute rounded-full w-2.5 h-2.5 border-2 border-white shadow"
                 style={{
-                  top: `${20 + (index * 15)}%`,
-                  left: `${30 + (index * 10)}%`,
+                  // Simple positioning logic for placeholder, not geographically accurate
+                  top: `${20 + (index * 15) % 60}%`,
+                  left: `${30 + (index * 10) % 70}%`,
                   backgroundColor: `hsl(var(--chart-${(index % 5) + 1}))`,
                   transform: 'translate(-50%, -50%)'
                 }}
-                title={tree.name}
+                title={tree.name || `Tree ${tree.id}`}
               ></div>
             ))}
-            {!trees?.length && !interactive && !showUserPosition && pins.map((pin, index) => (
+            {!trees?.length && !interactive && !showUserPosition && examplePins.map((pin, index) => ( // Default example pins
               <div
                 key={`pin-${index}`}
                 className="absolute rounded-full w-2.5 h-2.5 shadow"
@@ -108,7 +109,7 @@ const MapComponent: FC<MapComponentProps> = ({
                   backgroundColor: pin.color,
                   transform: 'translate(-50%, -50%)'
                 }}
-                title="Sample location"
+                title={pin.title}
               ></div>
             ))}
         </div>
