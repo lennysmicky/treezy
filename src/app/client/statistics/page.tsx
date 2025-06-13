@@ -9,8 +9,9 @@ import { mockTrees, mockSpecies } from '@/lib/mockData';
 import type { Tree, Species, TreeNote, HealthStatus as HealthStatusType } from '@/types/plant'; // Renamed HealthStatus import
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, ClipboardList, CheckCircle } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react'; // Import useCallback
 import { HealthStatus as HealthStatusEnum } from '@/types/plant';
+import React from 'react'; // Import React
 
 const translations = {
   en: {
@@ -65,14 +66,15 @@ const translations = {
 export default function ClientStatisticsPage() {
   const { user, loading: authLoading, language } = useAuth();
 
-  const t = (key: keyof typeof translations.en, param?: any) => {
-    const translationSet = translations[language as 'en' | 'fr'] || translations.en;
-    const translation = translationSet[key];
-    if (typeof translation === 'function') {
-      return translation(param);
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
+    const lang = language as 'en' | 'fr';
+    const translationSet = translations[lang] || translations.en;
+    const translationValue = translationSet[key];
+    if (typeof translationValue === 'function') {
+      return translationValue(param);
     }
-    return translation || key.toString();
-  };
+    return translationValue || key.toString();
+  }, [language]); // Ensure 't' function is recreated when language changes
 
   const userTrees = useMemo(() => {
     if (!user) return [];
@@ -226,3 +228,4 @@ export default function ClientStatisticsPage() {
     </div>
   );
 }
+
