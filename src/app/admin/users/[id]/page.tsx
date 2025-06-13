@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useParams } from 'next/navigation'; // Import useParams
+import { useParams } from 'next/navigation'; 
+import { useCallback } from 'react';
 
 const translations = {
   en: {
@@ -25,7 +26,7 @@ export default function AdminUserDetailPage() {
   const params = useParams<{ id: string }>(); 
   const { language } = useAuth();
 
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
@@ -33,7 +34,7 @@ export default function AdminUserDetailPage() {
       return translationValue(param);
     }
     return translationValue || key.toString();
-  };
+  }, [language]);
 
   const id = params.id; 
 
@@ -53,3 +54,4 @@ export default function AdminUserDetailPage() {
     </div>
   );
 }
+

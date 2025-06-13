@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
+import { useCallback } from 'react';
 
 const translations = {
   en: {
@@ -46,10 +47,10 @@ const translations = {
 
 export default function AdminAddSpeciesPage() {
   const { language } = useAuth();
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
-  };
+  }, [language]);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -96,3 +97,4 @@ export default function AdminAddSpeciesPage() {
     </div>
   );
 }
+

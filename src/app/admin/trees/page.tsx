@@ -5,11 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Search, Filter, Edit, Trash2, Eye, ArrowLeft } from 'lucide-react';
-import { mockTrees as mockTreesData, mockSpecies } from '@/lib/mockData'; // Renamed mockTrees
+import { mockTrees as mockTreesData, mockSpecies } from '@/lib/mockData'; 
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import type { HealthStatus } from '@/types/plant';
-import { useState, useEffect } from 'react'; // Added
+import { useState, useEffect, useCallback } from 'react';
 
 const translations = {
   en: {
@@ -59,10 +59,10 @@ export default function AdminTreesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredTrees, setFilteredTrees] = useState(mockTreesData);
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
-  };
+  }, [language]);
 
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
@@ -82,7 +82,7 @@ export default function AdminTreesPage() {
     setFilteredTrees(newFilteredTrees);
   }, [searchTerm]);
 
-  const getHealthStatusText = (status?: HealthStatus): string => {
+  const getHealthStatusText = useCallback((status?: HealthStatus): string => {
     if (!status) return t('healthStatusUnknown');
     switch (status) {
       case 'Healthy': return t('healthStatusHealthy');
@@ -90,7 +90,7 @@ export default function AdminTreesPage() {
       case 'Requires Attention': return t('healthStatusRequiresAttention');
       default: return t('healthStatusUnknown');
     }
-  };
+  }, [t]);
 
   return (
     <div className="space-y-6">
@@ -179,3 +179,4 @@ export default function AdminTreesPage() {
     </div>
   );
 }
+

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Users, TreePine, ListChecks, BarChart3, MailWarning, MessageCircle } from 'lucide-react'; 
 import { mockReactivationRequests, mockUserMessages } from '@/lib/mockData'; 
-import React from 'react'; // Import React for useMemo if kept, or direct calculation
+import React, { useCallback } from 'react'; // Import React for useMemo if kept, or direct calculation
 
 
 const translations = {
@@ -72,12 +72,10 @@ const translations = {
 
 export default function AdminDashboardPage() {
   const { user, loading, language } = useAuth();
-  // We will use a dummy state to force re-renders when mockReactivationRequests is mutated locally.
-  // This is not ideal for production but helps in mock scenarios.
   const [, forceRender] = React.useState(0);
 
 
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
@@ -85,37 +83,39 @@ export default function AdminDashboardPage() {
       return translationValue(param);
     }
     return translationValue || key.toString();
-  };
+  }, [language]);
   
-  // Calculate pending reactivations directly
   let pendingReactivationCount = 0;
   if (Array.isArray(mockReactivationRequests)) {
     pendingReactivationCount = mockReactivationRequests.filter(req => req.status === 'pending').length;
   }
-  // console.log('[AdminDashboardPage] mockReactivationRequests:', mockReactivationRequests);
-  // console.log('[AdminDashboardPage] pendingReactivationCount:', pendingReactivationCount);
   
-  // Calculate unread messages
   let unreadMessagesCount = 0;
   if(Array.isArray(mockUserMessages)){
       unreadMessagesCount = mockUserMessages.filter(msg => msg.receiverId === 'admin' && !msg.isReadByReceiver).length;
   }
-  // console.log('[AdminDashboardPage] mockUserMessages:', mockUserMessages);
-  // console.log('[AdminDashboardPage] unreadMessagesCount:', unreadMessagesCount);
 
-  // This effect will try to re-render the dashboard if mock data changes.
-  // This is a hack for mock data. In a real app, data fetching or state management would handle this.
   React.useEffect(() => {
     const interval = setInterval(() => {
       const currentPending = Array.isArray(mockReactivationRequests) ? mockReactivationRequests.filter(req => req.status === 'pending').length : 0;
       const currentUnread = Array.isArray(mockUserMessages) ? mockUserMessages.filter(msg => msg.receiverId === 'admin' && !msg.isReadByReceiver).length : 0;
-      if (currentPending !== pendingReactivationCount || currentUnread !== unreadMessagesCount) {
+      
+      let needsRender = false;
+      if (currentPending !== pendingReactivationCount) {
+        pendingReactivationCount = currentPending; // Update the variable used in stats
+        needsRender = true;
+      }
+      if (currentUnread !== unreadMessagesCount) {
+        unreadMessagesCount = currentUnread; // Update the variable used in stats
+        needsRender = true;
+      }
+      if(needsRender) {
         forceRender(c => c + 1);
       }
-    }, 2000); // Check every 2 seconds
+    }, 2000); 
     return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Dependencies are tricky here with direct mockData mutation
+  }, [language]); // Re-run if language changes to update stats potentially
 
   if (loading) return <p>{t('loading')}</p>;
   if (!user || !user.isAdmin) {

@@ -10,7 +10,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/componen
 import { ArrowLeft, UserPlusIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 
 const translations = {
   en: {
@@ -43,7 +43,7 @@ const translations = {
     roleLabel: "Rôle",
     rolePlaceholder: "Sélectionner le rôle de l'utilisateur",
     roleUser: "Utilisateur",
-    roleAdmin: "Administrateur", // Changed from "Admin"
+    roleAdmin: "Administrateur", 
     saveButton: "Enregistrer l'Utilisateur",
     userAddedSuccessTitle: "Utilisateur Ajouté (Simulation)",
     userAddedSuccessDescription: (email: string, role: string) => `L'utilisateur avec l'email ${email} et le rôle ${role} serait créé.`,
@@ -59,7 +59,7 @@ export default function AdminAddUserPage() {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'User' | 'Admin'>('User');
 
-  const t = (key: keyof typeof translations.en, param1?: any, param2?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param1?: any, param2?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
@@ -67,7 +67,7 @@ export default function AdminAddUserPage() {
       return translationValue(param1, param2);
     }
     return translationValue || key.toString();
-  };
+  }, [language]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +135,7 @@ export default function AdminAddUserPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t('passwordPlaceholder')}
                 required
-                minLength={6} // Basic password length validation
+                minLength={6} 
               />
             </div>
             <div>
@@ -161,3 +161,4 @@ export default function AdminAddUserPage() {
     </div>
   );
 }
+

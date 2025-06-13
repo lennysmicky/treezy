@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { mockSpecies as mockSpeciesData } from '@/lib/mockData'; // Renamed
+import { mockSpecies as mockSpeciesData } from '@/lib/mockData'; 
 import { Search, PlusCircle, Edit, Trash2, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
-import { useState, useEffect } from 'react'; // Added
+import { useState, useEffect, useCallback } from 'react';
 
 const translations = {
   en: {
@@ -46,10 +46,10 @@ export default function AdminSpeciesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredSpecies, setFilteredSpecies] = useState(mockSpeciesData);
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
-  };
+  }, [language]);
 
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
@@ -142,3 +142,4 @@ export default function AdminSpeciesPage() {
     </div>
   );
 }
+

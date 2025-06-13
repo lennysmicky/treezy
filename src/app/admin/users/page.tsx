@@ -7,21 +7,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Search, UserPlus, Edit, Trash2, ArrowLeft, UserX, UserCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { initialMockAdminUsersData, type AdminUserForMock } from '@/lib/mockData'; // Import from mockData
+import { initialMockAdminUsersData, type AdminUserForMock } from '@/lib/mockData'; 
 
 type UserStatus = 'Active' | 'Suspended';
-// Use AdminUserForMock which includes status and role types
-// interface AdminUser {
-//   id: string;
-//   name: string;
-//   email: string;
-//   role: 'User' | 'Admin';
-//   status: UserStatus;
-//   joined: string;
-// }
-
 
 const translations = {
   en: {
@@ -76,16 +66,14 @@ export default function AdminUsersPage() {
   const { language } = useAuth();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  // Initialize usersData with the mock data
   const [usersData, setUsersData] = useState<AdminUserForMock[]>(initialMockAdminUsersData);
-  // Initialize filteredUsers with the initial usersData or empty array if search term is present
   const [filteredUsers, setFilteredUsers] = useState<AdminUserForMock[]>(initialMockAdminUsersData);
 
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
-  };
+  }, [language]);
 
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
@@ -104,7 +92,6 @@ export default function AdminUsersPage() {
         user.id === userId ? { ...user, status: newStatus } : user
       )
     );
-     // Also update initialMockAdminUsersData to reflect changes across sessions (for demo purposes)
     const userIndexInMock = initialMockAdminUsersData.findIndex(u => u.id === userId);
     if (userIndexInMock !== -1) {
         initialMockAdminUsersData[userIndexInMock].status = newStatus;
@@ -215,3 +202,4 @@ export default function AdminUsersPage() {
     </div>
   );
 }
+

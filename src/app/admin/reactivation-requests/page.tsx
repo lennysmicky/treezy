@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react'; // Added React for useState
+import React, { useState, useEffect, useCallback } from 'react'; 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -53,13 +53,9 @@ const translations = {
 export default function AdminReactivationRequestsPage() {
   const { language } = useAuth();
   const { toast } = useToast();
-  // We will use a dummy state to force re-renders when mockReactivationRequests is mutated locally.
   const [, forceRender] = React.useState(0);
 
-  // Log to see what mockReactivationRequests contains when the page renders/re-renders
-  console.log('[AdminReactivationRequestsPage] Rendering. Current mockReactivationRequests:', JSON.stringify(mockReactivationRequests));
-
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
@@ -67,7 +63,7 @@ export default function AdminReactivationRequestsPage() {
       return translationValue(param);
     }
     return translationValue || key.toString();
-  };
+  }, [language]);
 
   const handleUpdateRequestStatus = (id: string, newStatus: 'approved' | 'rejected') => {
     const requestIndexInMock = mockReactivationRequests.findIndex(req => req.id === id);
@@ -76,7 +72,7 @@ export default function AdminReactivationRequestsPage() {
     if (requestIndexInMock !== -1) {
       emailForToast = mockReactivationRequests[requestIndexInMock].email;
       mockReactivationRequests[requestIndexInMock].status = newStatus;
-      forceRender(c => c + 1); // Force a re-render to reflect changes in the table
+      forceRender(c => c + 1); 
     }
 
     toast({
@@ -178,3 +174,4 @@ export default function AdminReactivationRequestsPage() {
     </div>
   );
 }
+

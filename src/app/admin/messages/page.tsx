@@ -1,11 +1,11 @@
 
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Send, User, Shield, ArrowLeft, Inbox, Users } from 'lucide-react';
@@ -57,18 +57,18 @@ export default function AdminMessagesPage() {
   const [currentMessages, setCurrentMessages] = useState<UserMessage[]>([]);
   const [replyText, setReplyText] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [, forceRender] = useState(0); // For re-rendering after mock data updates
+  const [, forceRender] = useState(0); 
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
-  };
+  }, [language]);
 
   useEffect(() => {
     const getThreads = () => {
       const groupedMessages: Record<string, UserMessage[]> = {};
       mockUserMessages.forEach(msg => {
-        const threadId = msg.threadId; // Assuming threadId is the user's ID
+        const threadId = msg.threadId; 
         if (!groupedMessages[threadId]) {
           groupedMessages[threadId] = [];
         }
@@ -91,7 +91,6 @@ export default function AdminMessagesPage() {
       setThreads(threadInfos);
     };
     getThreads();
-    // Periodically check for new messages to update threads (mock scenario)
     const interval = setInterval(getThreads, 2000);
     return () => clearInterval(interval);
   }, []);
@@ -103,7 +102,6 @@ export default function AdminMessagesPage() {
         .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setCurrentMessages(messagesForSelectedThread);
 
-      // Mark messages as read
       let changed = false;
       mockUserMessages.forEach(msg => {
         if (msg.threadId === selectedThreadId && msg.receiverId === 'admin' && !msg.isReadByReceiver) {
@@ -111,7 +109,7 @@ export default function AdminMessagesPage() {
           changed = true;
         }
       });
-      if(changed) forceRender(c => c + 1); // Force re-render to update unread counts in thread list
+      if(changed) forceRender(c => c + 1);
 
     } else {
       setCurrentMessages([]);
@@ -139,19 +137,19 @@ export default function AdminMessagesPage() {
     const newReply: UserMessage = {
       id: Date.now().toString(),
       threadId: selectedThreadId,
-      senderId: 'admin', // Admin's ID or a generic 'admin'
+      senderId: 'admin', 
       senderName: adminUser.name || t('adminName'),
-      receiverId: selectedThreadId, // The user's ID
+      receiverId: selectedThreadId, 
       content: replyText.trim(),
       timestamp: new Date().toISOString(),
-      isReadByReceiver: false, // User hasn't read it yet
+      isReadByReceiver: false, 
     };
 
     mockUserMessages.push(newReply);
     setCurrentMessages(prev => [...prev, newReply].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
     setReplyText('');
     toast({ title: t('messageSentToast') });
-    forceRender(c => c + 1); // Force re-render of parent components if needed
+    forceRender(c => c + 1); 
   };
 
   return (

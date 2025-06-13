@@ -9,6 +9,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { mockSpecies } from '@/lib/mockData'; 
 import { useAuth } from '@/hooks/useAuth';
+import { useCallback } from 'react';
 
 const translations = {
   en: {
@@ -39,7 +40,7 @@ const translations = {
 
 export default function AdminEditSpeciesPage({ params }: { params: { id: string } }) {
   const { language } = useAuth();
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
@@ -47,7 +48,7 @@ export default function AdminEditSpeciesPage({ params }: { params: { id: string 
       return translationValue(param);
     }
     return translationValue || key.toString();
-  };
+  }, [language]);
 
   const species = mockSpecies.find(s => s.id === params.id);
 
@@ -100,3 +101,4 @@ export default function AdminEditSpeciesPage({ params }: { params: { id: string 
     </div>
   );
 }
+
