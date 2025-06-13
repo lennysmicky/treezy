@@ -1,15 +1,13 @@
 
-'use client'; // Required for using hooks like useAuth
+'use client'; 
 
 import Image from 'next/image';
 import Link from 'next/link';
-// Revert to static import for MapComponent
 import MapComponent from '@/components/common/MapComponent';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth'; // Import useAuth
-// Skeleton might not be needed if MapComponent placeholder doesn't use it directly for loading state
+import { useAuth } from '@/hooks/useAuth'; 
 
 const translations = {
   en: {
@@ -18,6 +16,7 @@ const translations = {
     signUp: "Sign Up",
     login: "Login",
     trackVisuallyTitle: "Track Your Trees Visually",
+    trackVisuallyDescription: "Visualize your tree locations on this placeholder map. In a full app, this would be an interactive map.",
     featureRecordsTitle: "Detailed Tree Records",
     featureRecordsDesc: "Log species, age, health status, and location for every tree you care about.",
     featureUploadsTitle: "Image Uploads & Notes",
@@ -36,6 +35,7 @@ const translations = {
     signUp: "Inscription",
     login: "Connexion",
     trackVisuallyTitle: "Suivez vos Arbres Visuellement",
+    trackVisuallyDescription: "Visualisez l'emplacement de vos arbres sur cette carte placeholder. Dans une application complète, ce serait une carte interactive.",
     featureRecordsTitle: "Dossiers Détaillés des Arbres",
     featureRecordsDesc: "Enregistrez l'espèce, l'âge, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
     featureUploadsTitle: "Téléchargements d'Images & Notes",
@@ -51,7 +51,7 @@ const translations = {
 };
 
 export default function HomePage() {
-  const { language } = useAuth(); // Get language from context
+  const { language } = useAuth(); 
 
   const t = (key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
@@ -76,9 +76,20 @@ export default function HomePage() {
       </section>
 
       <section>
-        <h2 className="text-3xl font-semibold text-center mb-8">{t('trackVisuallyTitle')}</h2>
-        {/* Revert to using containerStyle for the placeholder MapComponent */}
-        <MapComponent showUserPosition={true} containerStyle={{ height: '450px', width: '100%' }} />
+        <Card className="shadow-xl">
+          <CardHeader className="text-center">
+            <CardTitle className="text-3xl font-semibold">{t('trackVisuallyTitle')}</CardTitle>
+            <CardDescription>
+              {t('trackVisuallyDescription')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <MapComponent 
+              showUserPosition={true} 
+              containerStyle={{ height: '450px', width: '100%' }} 
+            />
+          </CardContent>
+        </Card>
       </section>
 
       <section className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
