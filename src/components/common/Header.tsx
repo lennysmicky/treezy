@@ -103,7 +103,10 @@ const Header: FC = () => {
     
     const navEntries: NavEntryType[] = [];
 
-    navEntries.push(createLinkEntry("home", "/", <Home size={18} />, t('home'), 'exact'));
+    // Condition for showing the Home button
+    if (pathname === '/auth/login' || pathname === '/auth/register') {
+      navEntries.push(createLinkEntry("home", "/", <Home size={18} />, t('home'), 'exact'));
+    }
     
     if (user) {
       navEntries.push(createLinkEntry("dashboard", "/client/dashboard", <BarChart3 size={18} />, t('dashboard'), 'exact'));
@@ -122,9 +125,12 @@ const Header: FC = () => {
       navEntries.push(createLinkEntry("profile", "/client/profile", <UserCircle size={18} />, t('profile'), 'exact'));
       navEntries.push(createActionEntry("logout", logout, <LogOut size={18} />, t('logout')));
     } else {
-      const onAuthPage = pathname.startsWith('/auth/');
-      if (pathname === '/' || !onAuthPage) {
+      const onAuthPageForLoginButton = pathname.startsWith('/auth/'); // Check if on any auth page for login button logic
+      // Show Login button if NOT on an auth page OR if specifically on the home page (even though home isn't an auth page)
+      if (pathname === '/' || !onAuthPageForLoginButton) { 
         const loginHref = "/auth/login";
+        // The login button itself is not active if we are already on /auth/login, so isActive would be false there.
+        // For this specific setup, isActive for the login button mainly applies if it were shown on non-auth pages.
         const isLoginActive = pathname === loginHref;
         navEntries.push({ 
             key: "login", 
@@ -167,10 +173,10 @@ const Header: FC = () => {
         );
       } else if (entry.type === 'loginLink') {
         let loginButtonVariant: "default" | "secondary" | "ghost";
-        if (entry.isActive) {
-            loginButtonVariant = activeVariant; // Active login button uses secondary style
+        if (entry.isActive) { // This case (isActive true for login) should not happen with current logic
+            loginButtonVariant = activeVariant;
         } else {
-            loginButtonVariant = isSheetContext ? defaultVariant : "default"; // Default is primary on desktop, ghost in sheet
+            loginButtonVariant = isSheetContext ? defaultVariant : "default"; 
         }
         
         return (
@@ -180,7 +186,7 @@ const Header: FC = () => {
                 key={entry.key} 
                 className={cn(
                     baseLinkClass, 
-                    {'font-semibold text-primary': entry.isActive && !isSheetContext && loginButtonVariant === 'secondary'}, // Ensure active login button text is prominent
+                    {'font-semibold text-primary': entry.isActive && !isSheetContext && loginButtonVariant === 'secondary'},
                     loginButtonVariant === 'default' && !isSheetContext && 'bg-primary text-primary-foreground hover:bg-primary/90'
                 )}
             >
@@ -234,7 +240,6 @@ const Header: FC = () => {
             </div>
             <nav className="flex flex-col space-y-1 flex-grow">
               {getNavLinks(true).map((linkComponent, index) => {
-                // Ensure linkComponent is not null before trying to make it a child of SheetClose
                 if (linkComponent && React.isValidElement(linkComponent)) {
                   return (
                     <SheetClose asChild key={linkComponent.key || `sheet-link-${index}`}>
