@@ -80,94 +80,118 @@ const Header: FC = () => {
 
 
   const getNavLinks = (isSheetContext: boolean) => {
-    const commonLinkClass = isSheetContext ? "w-full justify-start py-3 px-2 text-base" : "text-sm";
-    const commonButtonVariant: "ghost" = "ghost";
+    const baseLinkClass = isSheetContext ? "w-full justify-start py-3 px-2 text-base" : "text-sm";
+    
+    type NavEntryType = 
+      | { type: 'link', key: string, href: string, icon: React.ReactNode, text: string, isActive: boolean, matchType?: 'exact' | 'startsWith' }
+      | { type: 'action', key: string, onClick: () => void, icon: React.ReactNode, text: string, isActive: boolean }
+      | { type: 'loginLink', key: string, href: string, icon: React.ReactNode, text: string, isActive: boolean };
 
-    const links = [];
+    const createLinkEntry = (key: string, href: string, icon: React.ReactNode, text: string, matchType: 'exact' | 'startsWith' = 'startsWith') => {
+      let isActive;
+      if (matchType === 'exact') {
+        isActive = pathname === href;
+      } else {
+        isActive = (href === "/" && pathname === "/") || (href !== "/" && pathname.startsWith(href));
+      }
+      return { key, href, icon, text, isActive, type: 'link' as const, matchType };
+    };
 
-    if (!user && pathname !== '/') {
-        links.push(
-          <Button variant={commonButtonVariant} asChild key="home" className={commonLinkClass}>
-            <Link href="/" className="flex items-center space-x-2">
-              <Home size={18} /> <span>{t('home')}</span>
-            </Link>
-          </Button>
-        );
-    }
+    const createActionEntry = (key: string, onClick: () => void, icon: React.ReactNode, text: string) => {
+      return { key, onClick, icon, text, isActive: false, type: 'action' as const };
+    };
+    
+    const navEntries: NavEntryType[] = [];
+
+    navEntries.push(createLinkEntry("home", "/", <Home size={18} />, t('home'), 'exact'));
     
     if (user) {
-      links.push(
-        <Button variant={commonButtonVariant} asChild key="dashboard" className={commonLinkClass}>
-          <Link href="/client/dashboard" className="flex items-center space-x-2">
-            <BarChart3 size={18} /> <span>{t('dashboard')}</span>
-          </Link>
-        </Button>,
-        <Button variant={commonButtonVariant} asChild key="my-trees" className={commonLinkClass}>
-          <Link href="/client/trees" className="flex items-center space-x-2">
-            <Leaf size={18} /> <span>{t('myTrees')}</span>
-          </Link>
-        </Button>,
-        <Button variant={commonButtonVariant} asChild key="statistics" className={commonLinkClass}>
-          <Link href="/client/statistics" className="flex items-center space-x-2">
-            <ClipboardList size={18} /> <span>{t('statistics')}</span>
-          </Link>
-        </Button>
-      );
-      if (!user.isAdmin) { // Only show Messages link to non-admin users
-        links.push(
-          <Button variant={commonButtonVariant} asChild key="messages" className={commonLinkClass}>
-            <Link href="/client/messages" className="flex items-center space-x-2">
-              <MessageSquare size={18} /> <span>{t('messages')}</span>
-            </Link>
-          </Button>
-        );
+      navEntries.push(createLinkEntry("dashboard", "/client/dashboard", <BarChart3 size={18} />, t('dashboard'), 'exact'));
+      navEntries.push(createLinkEntry("my-trees", "/client/trees", <Leaf size={18} />, t('myTrees'), 'startsWith'));
+      navEntries.push(createLinkEntry("statistics", "/client/statistics", <ClipboardList size={18} />, t('statistics'), 'exact'));
+      if (!user.isAdmin) {
+        navEntries.push(createLinkEntry("messages", "/client/messages", <MessageSquare size={18} />, t('messages'), 'exact'));
       }
     }
 
-
     if (user?.isAdmin) {
-      links.push(
-        <Button variant={commonButtonVariant} asChild key="admin" className={commonLinkClass}>
-          <Link href="/admin/dashboard" className="flex items-center space-x-2">
-            <ShieldCheck size={18} /> <span>{t('admin')}</span>
-          </Link>
-        </Button>
-      );
+      navEntries.push(createLinkEntry("admin", "/admin/dashboard", <ShieldCheck size={18} />, t('admin'), 'startsWith'));
     }
 
     if (user) {
-      links.push(
-        <Button variant={commonButtonVariant} asChild key="profile" className={commonLinkClass}>
-          <Link href="/client/profile" className="flex items-center space-x-2">
-            <UserCircle size={18} /> <span>{t('profile')}</span>
-          </Link>
-        </Button>,
-        <Button variant={commonButtonVariant} onClick={logout} key="logout" className={`${commonLinkClass} flex items-center space-x-2`}>
-          <LogOut size={18} /> <span>{t('logout')}</span>
-        </Button>
-      );
+      navEntries.push(createLinkEntry("profile", "/client/profile", <UserCircle size={18} />, t('profile'), 'exact'));
+      navEntries.push(createActionEntry("logout", logout, <LogOut size={18} />, t('logout')));
     } else {
-      if (
-        pathname !== '/' && 
-        pathname !== '/auth/login' &&
-        pathname !== '/auth/register' &&
-        pathname !== '/auth/forgot-password'
-      ) {
-        links.push(
+      const onAuthPage = pathname.startsWith('/auth/');
+      if (pathname === '/' || !onAuthPage) {
+        const loginHref = "/auth/login";
+        const isLoginActive = pathname === loginHref;
+        navEntries.push({ 
+            key: "login", 
+            href: loginHref, 
+            icon: <LogIn size={18} />, 
+            text: t('login'), 
+            isActive: isLoginActive, 
+            type: 'loginLink' as const 
+        });
+      }
+    }
+
+    return navEntries.map(entry => {
+      const defaultVariant = "ghost";
+      const activeVariant = "secondary";
+
+      if (entry.type === 'link') {
+        return (
           <Button 
-            variant={isSheetContext ? commonButtonVariant : 'default'} 
+            variant={entry.isActive ? activeVariant : defaultVariant} 
             asChild 
-            key="login" 
-            className={`${commonLinkClass} ${!isSheetContext ? 'bg-primary hover:bg-primary/90 text-primary-foreground' : ''}`}
+            key={entry.key} 
+            className={cn(baseLinkClass, {'font-semibold text-primary': entry.isActive && !isSheetContext})}
           >
-            <Link href="/auth/login" className="flex items-center space-x-2">
-              <LogIn size={18} /> <span>{t('login')}</span>
+            <Link href={entry.href} className="flex items-center space-x-2">
+              {entry.icon} <span>{entry.text}</span>
             </Link>
           </Button>
         );
+      } else if (entry.type === 'action') {
+        return (
+          <Button 
+            variant={defaultVariant} 
+            onClick={entry.onClick} 
+            key={entry.key} 
+            className={cn(baseLinkClass, "flex items-center space-x-2")}
+          >
+            {entry.icon} <span>{entry.text}</span>
+          </Button>
+        );
+      } else if (entry.type === 'loginLink') {
+        let loginButtonVariant: "default" | "secondary" | "ghost";
+        if (entry.isActive) {
+            loginButtonVariant = activeVariant; // Active login button uses secondary style
+        } else {
+            loginButtonVariant = isSheetContext ? defaultVariant : "default"; // Default is primary on desktop, ghost in sheet
+        }
+        
+        return (
+             <Button 
+                variant={loginButtonVariant} 
+                asChild 
+                key={entry.key} 
+                className={cn(
+                    baseLinkClass, 
+                    {'font-semibold text-primary': entry.isActive && !isSheetContext && loginButtonVariant === 'secondary'}, // Ensure active login button text is prominent
+                    loginButtonVariant === 'default' && !isSheetContext && 'bg-primary text-primary-foreground hover:bg-primary/90'
+                )}
+            >
+                <Link href={entry.href} className="flex items-center space-x-2">
+                {entry.icon} <span>{entry.text}</span>
+                </Link>
+            </Button>
+        );
       }
-    }
-    return links;
+      return null;
+    });
   };
 
   const renderNavigation = () => {
@@ -210,7 +234,8 @@ const Header: FC = () => {
             </div>
             <nav className="flex flex-col space-y-1 flex-grow">
               {getNavLinks(true).map((linkComponent, index) => {
-                if (React.isValidElement(linkComponent)) {
+                // Ensure linkComponent is not null before trying to make it a child of SheetClose
+                if (linkComponent && React.isValidElement(linkComponent)) {
                   return (
                     <SheetClose asChild key={linkComponent.key || `sheet-link-${index}`}>
                       {linkComponent}
@@ -252,3 +277,4 @@ const Header: FC = () => {
 };
 
 export default Header;
+
