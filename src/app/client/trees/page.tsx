@@ -1,11 +1,12 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import TreeCard from '@/components/client/TreeCard';
-import { mockTrees } from '@/lib/mockData';
+import { mockTrees, mockSpecies } from '@/lib/mockData';
 import type { Tree } from '@/types/plant';
 import { useAuth } from '@/hooks/useAuth';
 import { PlusCircle, Search, Filter } from 'lucide-react';
@@ -17,14 +18,53 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+const translations = {
+  en: {
+    loadingGrove: "Loading your grove...",
+    loginPrompt: "Please log in to manage your trees.",
+    loginButton: "Login",
+    yourTreesTitle: "Your Trees",
+    yourTreesDescription: "Browse, search, and manage your tracked trees.",
+    addNewTreeButton: "Add New Tree",
+    searchPlaceholder: "Search trees by name, species, or location...",
+    filterSpeciesLabel: "Filter by species",
+    allSpeciesOption: "All Species",
+    filterHealthLabel: "Filter by health",
+    allHealthOption: "All Health Statuses",
+    noTreesMatchFilters: "No trees match your current filters.",
+    noTreesYet: "You haven't added any trees yet.",
+    addFirstTreeButton: "Add Your First Tree",
+  },
+  fr: {
+    loadingGrove: "Chargement de votre bosquet...",
+    loginPrompt: "Veuillez vous connecter pour gérer vos arbres.",
+    loginButton: "Connexion",
+    yourTreesTitle: "Vos Arbres",
+    yourTreesDescription: "Parcourez, recherchez et gérez les arbres que vous suivez.",
+    addNewTreeButton: "Ajouter un Nouvel Arbre",
+    searchPlaceholder: "Rechercher des arbres par nom, espèce ou lieu...",
+    filterSpeciesLabel: "Filtrer par espèce",
+    allSpeciesOption: "Toutes les Espèces",
+    filterHealthLabel: "Filtrer par état de santé",
+    allHealthOption: "Tous les États de Santé",
+    noTreesMatchFilters: "Aucun arbre ne correspond à vos filtres actuels.",
+    noTreesYet: "Vous n'avez pas encore ajouté d'arbres.",
+    addFirstTreeButton: "Ajoutez Votre Premier Arbre",
+  }
+};
 
 export default function TreesListPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, language } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredTrees, setFilteredTrees] = useState<Tree[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterSpecies, setFilterSpecies] = useState<string>("all");
   const [filterHealth, setFilterHealth] = useState<string>("all");
+
+  const t = useCallback((key: keyof typeof translations.en) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  }, [language]);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -34,7 +74,8 @@ export default function TreesListPage() {
         trees = trees.filter(tree =>
           tree.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
           tree.species.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          tree.location.address?.toLowerCase().includes(searchTerm.toLowerCase())
+          (tree.location.address && tree.location.address.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          (mockSpecies.find(s => s.scientificName === tree.species)?.commonName.toLowerCase().includes(searchTerm.toLowerCase()))
         );
       }
       if (filterSpecies !== "all") {
@@ -46,27 +87,34 @@ export default function TreesListPage() {
       setFilteredTrees(trees);
       setIsLoading(false);
     } else if (!authLoading && !user) {
-      // Handle case where user is not logged in, redirect or show message
       setIsLoading(false);
-      setFilteredTrees([]); // Or redirect
+      setFilteredTrees([]);
     }
   }, [searchTerm, user, authLoading, filterSpecies, filterHealth]);
   
-  const uniqueSpecies = Array.from(new Set(mockTrees.filter(t => t.userId === user?.id).map(t => t.species)));
-  const healthStatuses = Array.from(new Set(mockTrees.filter(t => t.userId === user?.id).map(t => t.healthStatus))).filter(Boolean);
+  const uniqueSpecies = useMemo(() => {
+      if (!user) return [];
+      return Array.from(new Set(mockTrees.filter(t => t.userId === user.id).map(t => {
+          const speciesInfo = mockSpecies.find(s => s.scientificName === t.species);
+          return { value: t.species, label: speciesInfo ? `${speciesInfo.commonName} (${t.species})` : t.species };
+      })));
+  }, [user]);
+
+  const healthStatuses = useMemo(() => {
+      if(!user) return [];
+      return Array.from(new Set(mockTrees.filter(t => t.userId === user.id && t.healthStatus).map(t => t.healthStatus!)));
+  }, [user]);
 
 
   if (authLoading || isLoading) {
-    return <div className="text-center py-10">Loading your grove...</div>;
+    return <div className="text-center py-10">{t('loadingGrove')}</div>;
   }
 
   if (!user) {
     return (
       <div className="text-center py-10">
-        <p className="mb-4">Please log in to manage your trees.</p>
-        <Button asChild>
-          <Link href="/auth/login">Login</Link>
-        </Button>
+        <p className="mb-4">{t('loginPrompt')}</p>
+        <Button asChild><Link href="/auth/login">{t('loginButton')}</Link></Button>
       </div>
     );
   }
@@ -75,12 +123,12 @@ export default function TreesListPage() {
     <div className="space-y-8">
       <section className="flex flex-col md:flex-row justify-between items-center gap-4 p-6 bg-card rounded-lg shadow">
         <div>
-          <h1 className="text-3xl font-bold font-headline">Your Trees</h1>
-          <p className="text-muted-foreground">Browse, search, and manage your tracked trees.</p>
+          <h1 className="text-3xl font-bold font-headline">{t('yourTreesTitle')}</h1>
+          <p className="text-muted-foreground">{t('yourTreesDescription')}</p>
         </div>
         <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
           <Link href="/client/trees/add" className="flex items-center gap-2">
-            <PlusCircle size={20}/> Add New Tree
+            <PlusCircle size={20}/> {t('addNewTreeButton')}
           </Link>
         </Button>
       </section>
@@ -91,7 +139,7 @@ export default function TreesListPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search trees by name, species, or location..."
+              placeholder={t('searchPlaceholder')}
               className="pl-10 w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -99,26 +147,26 @@ export default function TreesListPage() {
           </div>
           <div className="flex gap-2">
             <Select value={filterSpecies} onValueChange={setFilterSpecies}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger className="w-full md:w-[220px]">
                 <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
-                <SelectValue placeholder="Filter by species" />
+                <SelectValue placeholder={t('filterSpeciesLabel')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Species</SelectItem>
+                <SelectItem value="all">{t('allSpeciesOption')}</SelectItem>
                 {uniqueSpecies.map(species => (
-                  <SelectItem key={species} value={species}>{species}</SelectItem>
+                  <SelectItem key={species.value} value={species.value}>{species.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             <Select value={filterHealth} onValueChange={setFilterHealth}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger className="w-full md:w-[220px]">
                  <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
-                <SelectValue placeholder="Filter by health" />
+                <SelectValue placeholder={t('filterHealthLabel')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Health Statuses</SelectItem>
+                <SelectItem value="all">{t('allHealthOption')}</SelectItem>
                 {healthStatuses.map(status => (
-                  <SelectItem key={status} value={status!}>{status}</SelectItem>
+                  <SelectItem key={status} value={status}>{status}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -135,11 +183,11 @@ export default function TreesListPage() {
       ) : (
         <div className="text-center py-10 bg-card rounded-lg shadow">
           <p className="text-xl text-muted-foreground">
-            {searchTerm || filterSpecies !== "all" || filterHealth !== "all" ? "No trees match your current filters." : "You haven't added any trees yet."}
+            {searchTerm || filterSpecies !== "all" || filterHealth !== "all" ? t('noTreesMatchFilters') : t('noTreesYet')}
           </p>
           {!searchTerm && filterSpecies === "all" && filterHealth === "all" && (
-             <Button asChild className="mt-4">
-                <Link href="/client/trees/add">Add Your First Tree</Link>
+             <Button asChild className="mt-4 bg-primary hover:bg-primary/90 text-primary-foreground">
+                <Link href="/client/trees/add">{t('addFirstTreeButton')}</Link>
              </Button>
           )}
         </div>

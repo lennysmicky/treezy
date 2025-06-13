@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UserCircle, Edit3, Mail, ShieldCheck, Lock, Image as ImageIcon } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react'; // Added useCallback
 import type { User } from '@/types/user';
 import { useToast } from '@/hooks/use-toast';
 import ImageUpload from '@/components/client/ImageUpload';
@@ -97,7 +97,7 @@ export default function ClientProfilePage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
 
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     const translationValue = translationSet[key];
@@ -105,7 +105,7 @@ export default function ClientProfilePage() {
       return translationValue(param);
     }
     return translationValue || key.toString();
-  };
+  }, [language]);
 
   useEffect(() => {
     if (user) {
@@ -202,11 +202,13 @@ export default function ClientProfilePage() {
               <div className="space-y-2">
                 <Label htmlFor="profile-avatar">{t('profilePictureLabel')}</Label>
                 <ImageUpload onImageSelect={handleImageSelect} currentImageUrl={user.avatarUrl} />
-                 {avatarPreview && !user.avatarUrl && <p className="text-xs text-muted-foreground">{t('imageSelectedHelpText')}</p>}
+                 {avatarPreview && avatarPreview !== user.avatarUrl && <p className="text-xs text-muted-foreground">{t('imageSelectedHelpText')}</p>}
               </div>
               <div className="flex gap-3 justify-end pt-2">
                 <Button type="button" variant="outline" onClick={() => {
                   setIsEditing(false);
+                  setName(user.name || '');
+                  setEmail(user.email || '');
                   setAvatarPreview(user.avatarUrl || null); 
                 }}>{t('cancelButton')}</Button>
                 <Button type="submit" className="bg-primary hover:bg-primary/90 text-primary-foreground">{t('saveChangesButton')}</Button>
@@ -283,4 +285,3 @@ const InfoItem: React.FC<InfoItemProps> = ({ icon, label, value }) => (
     </div>
   </div>
 );
-

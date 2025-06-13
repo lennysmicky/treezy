@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input'; // Kept for potential future use
-import { Bell, Palette, Lock, Trash2 } from 'lucide-react'; // Removed Languages icon
+import { Bell, Palette, Lock, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -21,8 +20,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-// Removed Select imports as language selection is moved to Header
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 const translations = {
   en: {
@@ -48,6 +46,9 @@ const translations = {
     settingsSavedToastDescription: "Your notification preferences have been updated.",
     accountDeletionToastTitle: "Account Deletion Requested",
     accountDeletionToastDescription: "Your account deletion process has started.",
+    loadingSettings: "Loading settings...",
+    loginPromptSettings: "Please log in to manage your settings.",
+    loginButton: "Login",
   },
   fr: {
     pageTitle: "Paramètres du Compte",
@@ -72,6 +73,9 @@ const translations = {
     settingsSavedToastDescription: "Vos préférences de notification ont été mises à jour.",
     accountDeletionToastTitle: "Demande de suppression de compte",
     accountDeletionToastDescription: "Le processus de suppression de votre compte a commencé.",
+    loadingSettings: "Chargement des paramètres...",
+    loginPromptSettings: "Veuillez vous connecter pour gérer vos paramètres.",
+    loginButton: "Connexion",
   }
 };
 
@@ -84,14 +88,15 @@ export default function ClientSettingsPage() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
 
-  const t = (key: TranslationKey, param?: any) => {
-    const translationSet = translations[language as 'en' | 'fr'] || translations.en;
+  const t = useCallback((key: TranslationKey, param?: any) => {
+    const lang = language as 'en' | 'fr';
+    const translationSet = translations[lang] || translations.en;
     const translation = translationSet[key];
     if (typeof translation === 'function') {
       return translation(param);
     }
     return translation || key.toString();
-  };
+  }, [language]);
 
 
   useEffect(() => {
@@ -125,14 +130,14 @@ export default function ClientSettingsPage() {
   };
 
   if (authLoading) {
-    return <div className="text-center py-10">Loading settings...</div>;
+    return <div className="text-center py-10">{t('loadingSettings')}</div>;
   }
 
   if (!user) {
     return (
       <div className="text-center py-10">
-        <p className="mb-4">Please log in to manage your settings.</p>
-        <Button asChild><Link href="/auth/login">Login</Link></Button>
+        <p className="mb-4">{t('loginPromptSettings')}</p>
+        <Button asChild><Link href="/auth/login">{t('loginButton')}</Link></Button>
       </div>
     );
   }
@@ -227,4 +232,3 @@ const SettingItem: React.FC<SettingItemProps> = ({ icon, title, children }) => (
     </div>
   </div>
 );
-

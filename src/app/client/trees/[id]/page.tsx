@@ -2,10 +2,9 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react'; // Added useCallback
 import Link from 'next/link';
 import Image from 'next/image';
-// Revert to static import for MapComponent
 import MapComponent from '@/components/common/MapComponent';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -18,14 +17,88 @@ import DiagnosisForm from '@/components/client/DiagnosisForm';
 import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
-// Skeleton might not be needed if MapComponent placeholder doesn't use it for loading state
+
+const translations = {
+  en: {
+    loadingDetails: "Loading tree details...",
+    notFoundTitle: "Not Found",
+    notFoundDescription: "Tree not found or you don't have access.",
+    loginPrompt: "Please log in to view tree details.",
+    loginButton: "Login",
+    backToTreesSr: "Back to Trees",
+    editTreeButton: "Edit Tree",
+    tabOverview: "Overview",
+    tabGallery: "Gallery",
+    tabNotes: "Notes",
+    tabDiagnosis: "AI Diagnosis",
+    treeInfoTitle: "Tree Information",
+    speciesLabel: "Species:",
+    ageLabel: "Age:",
+    healthStatusLabel: "Health Status:",
+    plantedLabel: "Planted:",
+    lastCheckedLabel: "Last Checked:",
+    descriptionLabel: "Description:",
+    careTipsTitle: (speciesName: string) => `General Care Tips for ${speciesName}`,
+    locationTitle: "Location",
+    galleryTitle: "Image Gallery",
+    galleryDescription: "Visual records of your tree.",
+    noImagesUploaded: "No images uploaded for this tree yet.",
+    manageImagesButton: "Manage Images",
+    notesTitle: "Notes & Observations",
+    notesDescription: "Keep track of your tree's progress and any observations.",
+    addNoteSuccess: "Note Added",
+    addNoteDescription: "Your note has been saved for this session.",
+    addNoteError: "Error",
+    addNoteErrorDescription: "Could not save note to mock data.",
+    treeNotFoundMessage: "Tree Not Found",
+    treeNotFoundDescriptionLong: "The tree you are looking for does not exist or you do not have permission to view it.",
+    backToMyTreesButton: "Back to My Trees",
+    yearsSuffix: "years",
+  },
+  fr: {
+    loadingDetails: "Chargement des détails de l'arbre...",
+    notFoundTitle: "Non Trouvé",
+    notFoundDescription: "Arbre non trouvé ou vous n'y avez pas accès.",
+    loginPrompt: "Veuillez vous connecter pour voir les détails de l'arbre.",
+    loginButton: "Connexion",
+    backToTreesSr: "Retour aux Arbres",
+    editTreeButton: "Modifier l'Arbre",
+    tabOverview: "Aperçu",
+    tabGallery: "Galerie",
+    tabNotes: "Notes",
+    tabDiagnosis: "Diagnostic IA",
+    treeInfoTitle: "Informations sur l'Arbre",
+    speciesLabel: "Espèce :",
+    ageLabel: "Âge :",
+    healthStatusLabel: "État de Santé :",
+    plantedLabel: "Planté le :",
+    lastCheckedLabel: "Vérifié le :",
+    descriptionLabel: "Description :",
+    careTipsTitle: (speciesName: string) => `Conseils d'Entretien Généraux pour ${speciesName}`,
+    locationTitle: "Emplacement",
+    galleryTitle: "Galerie d'Images",
+    galleryDescription: "Enregistrements visuels de votre arbre.",
+    noImagesUploaded: "Aucune image téléchargée pour cet arbre pour le moment.",
+    manageImagesButton: "Gérer les Images",
+    notesTitle: "Notes et Observations",
+    notesDescription: "Suivez les progrès de votre arbre et toutes vos observations.",
+    addNoteSuccess: "Note Ajoutée",
+    addNoteDescription: "Votre note a été enregistrée pour cette session.",
+    addNoteError: "Erreur",
+    addNoteErrorDescription: "Impossible d'enregistrer la note dans les données fictives.",
+    treeNotFoundMessage: "Arbre Non Trouvé",
+    treeNotFoundDescriptionLong: "L'arbre que vous cherchez n'existe pas ou vous n'avez pas la permission de le voir.",
+    backToMyTreesButton: "Retour à Mes Arbres",
+    yearsSuffix: "ans",
+  }
+};
+
 
 // This would be an API call in a real app
 const getTreeById = async (id: string, userId: string): Promise<Tree | undefined> => {
-  await new Promise(resolve => setTimeout(resolve, 300)); // Simulate API delay
-  // Find a mutable copy from mockTrees if it's being updated, otherwise a new object.
+  await new Promise(resolve => setTimeout(resolve, 300)); 
   const tree = mockTrees.find(t => t.id === id && t.userId === userId);
-  return tree ? { ...tree } : undefined; // Return a copy to avoid direct state mutation issues if needed elsewhere
+  return tree ? { ...tree } : undefined; 
 };
 
 const getSpeciesByName = (name: string): Species | undefined => {
@@ -35,13 +108,18 @@ const getSpeciesByName = (name: string): Species | undefined => {
 export default function TreeDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, language } = useAuth(); // Added language
   const [tree, setTree] = useState<Tree | null>(null);
   const [speciesInfo, setSpeciesInfo] = useState<Species | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
   const treeId = typeof params.id === 'string' ? params.id : undefined;
+
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  }, [language]);
 
   useEffect(() => {
     if (treeId && user) {
@@ -52,7 +130,7 @@ export default function TreeDetailPage() {
           const spInfo = getSpeciesByName(fetchedTree.species);
           if (spInfo) setSpeciesInfo(spInfo);
         } else {
-          toast({ title: "Not Found", description: "Tree not found or you don't have access.", variant: "destructive" });
+          toast({ title: t('notFoundTitle'), description: t('notFoundDescription'), variant: "destructive" });
           router.push('/client/trees'); 
         }
         setIsLoading(false);
@@ -60,41 +138,48 @@ export default function TreeDetailPage() {
     } else if (!authLoading && !user) {
       router.push('/auth/login');
     }
-  }, [treeId, user, authLoading, router, toast]);
+  }, [treeId, user, authLoading, router, toast, t]);
 
   const handleAddNote = (text: string) => {
     if (tree && user) {
       const newNote: TreeNote = { id: Date.now().toString(), text, createdAt: new Date().toISOString() };
       
-      // Update local state for immediate UI feedback
       const updatedNotesForState = [newNote, ...(tree.notes || [])].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setTree(prevTree => prevTree ? { ...prevTree, notes: updatedNotesForState } : null);
 
-      // Update mockTrees for session "persistence"
       const treeIndex = mockTrees.findIndex(t => t.id === tree.id && t.userId === user.id);
       if (treeIndex !== -1) {
         const existingNotes = mockTrees[treeIndex].notes || [];
         mockTrees[treeIndex].notes = [newNote, ...existingNotes].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-        console.log("Note added to mockTrees for tree:", tree.id);
-         toast({ title: "Note Added", description: "Your note has been saved for this session." });
+        toast({ title: t('addNoteSuccess'), description: t('addNoteDescription') });
       } else {
          console.error("Failed to find tree in mockTrees to save note.");
-         toast({ title: "Error", description: "Could not save note to mock data.", variant: "destructive" });
+         toast({ title: t('addNoteError'), description: t('addNoteErrorDescription'), variant: "destructive" });
       }
     }
   };
 
   if (isLoading || authLoading) {
-    return <div className="text-center py-10">Loading tree details...</div>;
+    return <div className="text-center py-10">{t('loadingDetails')}</div>;
   }
+  
+  if (!user && !authLoading) { // Prompt to login if not loading and no user
+    return (
+      <div className="text-center py-10">
+        <p className="mb-4">{t('loginPrompt')}</p>
+        <Button asChild><Link href="/auth/login">{t('loginButton')}</Link></Button>
+      </div>
+    );
+  }
+
 
   if (!tree) {
     return (
       <div className="text-center py-10">
-        <h2 className="text-2xl font-semibold mb-4">Tree Not Found</h2>
-        <p className="text-muted-foreground mb-4">The tree you are looking for does not exist or you do not have permission to view it.</p>
+        <h2 className="text-2xl font-semibold mb-4">{t('treeNotFoundMessage')}</h2>
+        <p className="text-muted-foreground mb-4">{t('treeNotFoundDescriptionLong')}</p>
         <Button asChild>
-          <Link href="/client/trees">Back to My Trees</Link>
+          <Link href="/client/trees">{t('backToMyTreesButton')}</Link>
         </Button>
       </div>
     );
@@ -114,24 +199,24 @@ export default function TreeDetailPage() {
             <Button variant="outline" size="icon" asChild>
               <Link href="/client/trees">
                 <ArrowLeft className="h-5 w-5" />
-                <span className="sr-only">Back to Trees</span>
+                <span className="sr-only">{t('backToTreesSr')}</span>
               </Link>
             </Button>
             <h1 className="text-4xl font-bold font-headline">{tree.name}</h1>
         </div>
         <Button asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
           <Link href={`/client/trees/${tree.id}/edit`} className="flex items-center gap-2">
-            <Edit3 size={18} /> Edit Tree
+            <Edit3 size={18} /> {t('editTreeButton')}
           </Link>
         </Button>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 mb-6">
-          <TabsTrigger value="overview" className="flex items-center gap-2"><Info size={16}/>Overview</TabsTrigger>
-          <TabsTrigger value="gallery" className="flex items-center gap-2"><Camera size={16}/>Gallery</TabsTrigger>
-          <TabsTrigger value="notes" className="flex items-center gap-2"><MessageSquareText size={16}/>Notes</TabsTrigger>
-          <TabsTrigger value="diagnosis" className="flex items-center gap-2"><BrainCircuit size={16}/>AI Diagnosis</TabsTrigger>
+          <TabsTrigger value="overview" className="flex items-center gap-2"><Info size={16}/>{t('tabOverview')}</TabsTrigger>
+          <TabsTrigger value="gallery" className="flex items-center gap-2"><Camera size={16}/>{t('tabGallery')}</TabsTrigger>
+          <TabsTrigger value="notes" className="flex items-center gap-2"><MessageSquareText size={16}/>{t('tabNotes')}</TabsTrigger>
+          <TabsTrigger value="diagnosis" className="flex items-center gap-2"><BrainCircuit size={16}/>{t('tabDiagnosis')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
@@ -139,22 +224,22 @@ export default function TreeDetailPage() {
             <div className="lg:col-span-2 space-y-6">
               <Card className="shadow-lg">
                 <CardHeader>
-                  <CardTitle className="font-headline text-2xl">Tree Information</CardTitle>
+                  <CardTitle className="font-headline text-2xl">{t('treeInfoTitle')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-foreground/90">
-                  <p className="flex items-center"><Leaf className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>Species:</strong> {speciesInfo?.commonName || tree.species} <em>({tree.species})</em></p>
-                  {tree.age && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>Age:</strong> {tree.age} years</p>}
+                  <p className="flex items-center"><Leaf className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('speciesLabel')}</strong> {speciesInfo?.commonName || tree.species} <em>({tree.species})</em></p>
+                  {tree.age && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('ageLabel')}</strong> {tree.age} {t('yearsSuffix')}</p>}
                   {tree.healthStatus && (
                     <p className="flex items-center">
                       {healthStatusIcons[tree.healthStatus] || <Info className="w-5 h-5 mr-2 text-gray-500 shrink-0" />}
-                      <strong className="ml-2">Health Status:</strong> {tree.healthStatus}
+                      <strong className="ml-2">{t('healthStatusLabel')}</strong> {tree.healthStatus}
                     </p>
                   )}
-                  {tree.plantedAt && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>Planted:</strong> {new Date(tree.plantedAt).toLocaleDateString()}</p>}
-                  {tree.lastCheckedAt && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>Last Checked:</strong> {new Date(tree.lastCheckedAt).toLocaleDateString()}</p>}
+                  {tree.plantedAt && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('plantedLabel')}</strong> {new Date(tree.plantedAt).toLocaleDateString()}</p>}
+                  {tree.lastCheckedAt && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('lastCheckedLabel')}</strong> {new Date(tree.lastCheckedAt).toLocaleDateString()}</p>}
                   {tree.description && (
                     <div>
-                      <strong className="flex items-center"><Info className="w-5 h-5 mr-2 text-primary shrink-0" />Description:</strong>
+                      <strong className="flex items-center"><Info className="w-5 h-5 mr-2 text-primary shrink-0" />{t('descriptionLabel')}</strong>
                       <p className="ml-7 text-sm text-muted-foreground">{tree.description}</p>
                     </div>
                   )}
@@ -163,7 +248,7 @@ export default function TreeDetailPage() {
               {speciesInfo?.careTips && (
                  <Card className="shadow-md">
                     <CardHeader>
-                        <CardTitle className="font-headline">General Care Tips for {speciesInfo.commonName}</CardTitle>
+                        <CardTitle className="font-headline">{t('careTipsTitle', speciesInfo.commonName)}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2 text-sm">
                         {Object.entries(speciesInfo.careTips).map(([key, value]) => value && (
@@ -176,13 +261,12 @@ export default function TreeDetailPage() {
             <div className="space-y-6">
               <Card className="shadow-lg">
                 <CardHeader>
-                  <CardTitle className="font-headline flex items-center"><MapPin className="w-5 h-5 mr-2 text-primary"/>Location</CardTitle>
+                  <CardTitle className="font-headline flex items-center"><MapPin className="w-5 h-5 mr-2 text-primary"/>{t('locationTitle')}</CardTitle>
                   {tree.location.address && <CardDescription>{tree.location.address}</CardDescription>}
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm">Lat: {tree.location.latitude.toFixed(6)}, Lon: {tree.location.longitude.toFixed(6)}</p>
                   <div className="mt-3 rounded-md overflow-hidden">
-                     {/* Revert to using containerStyle for the placeholder MapComponent */}
                      <MapComponent 
                         trees={[{...tree.location, id: tree.id, name: tree.name}]} 
                         center={tree.location} 
@@ -199,8 +283,8 @@ export default function TreeDetailPage() {
         <TabsContent value="gallery">
           <Card className="shadow-lg">
             <CardHeader>
-              <CardTitle className="font-headline flex items-center"><Camera className="mr-2 h-5 w-5 text-primary"/>Image Gallery</CardTitle>
-              <CardDescription>Visual records of your tree.</CardDescription>
+              <CardTitle className="font-headline flex items-center"><Camera className="mr-2 h-5 w-5 text-primary"/>{t('galleryTitle')}</CardTitle>
+              <CardDescription>{t('galleryDescription')}</CardDescription>
             </CardHeader>
             <CardContent>
               {tree.images && tree.images.length > 0 ? (
@@ -223,12 +307,12 @@ export default function TreeDetailPage() {
                 </div>
                 </ScrollArea>
               ) : (
-                <p className="text-muted-foreground text-center py-4">No images uploaded for this tree yet.</p>
+                <p className="text-muted-foreground text-center py-4">{t('noImagesUploaded')}</p>
               )}
                <div className="mt-6 text-center">
                     <Button variant="outline" asChild>
                         <Link href={`/client/trees/${tree.id}/edit#images`}>
-                            <Camera className="mr-2 h-4 w-4"/> Manage Images
+                            <Camera className="mr-2 h-4 w-4"/> {t('manageImagesButton')}
                         </Link>
                     </Button>
                 </div>
@@ -237,7 +321,12 @@ export default function TreeDetailPage() {
         </TabsContent>
 
         <TabsContent value="notes">
-          <NotesSection notes={tree.notes || []} onAddNote={handleAddNote} />
+          <NotesSection 
+            notes={tree.notes || []} 
+            onAddNote={handleAddNote} 
+            title={t('notesTitle')} 
+            description={t('notesDescription')}
+            />
         </TabsContent>
 
         <TabsContent value="diagnosis">
@@ -247,3 +336,4 @@ export default function TreeDetailPage() {
     </div>
   );
 }
+
