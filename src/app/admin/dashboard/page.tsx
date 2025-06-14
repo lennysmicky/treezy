@@ -4,8 +4,8 @@ import { useAuth } from '@/hooks/useAuth';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Users, TreePine, ListChecks, BarChart3, MailWarning, MessageCircle } from 'lucide-react'; 
-import { mockReactivationRequests, mockUserMessages } from '@/lib/mockData'; 
+import { Users, TreePine, ListChecks, BarChart3, MailWarning, MessageCircle, FileText } from 'lucide-react'; 
+import { mockReactivationRequests, mockUserMessages, mockReports } from '@/lib/mockData'; 
 import React, { useCallback } from 'react'; 
 import { Badge } from '@/components/ui/badge';
 
@@ -39,6 +39,7 @@ const translations = {
     addNewSpeciesButton: "Add New Species",
     manageReactivationRequestsButton: "Manage Reactivation Requests",
     manageMessagesButton: "Manage Messages", 
+    manageReportsButton: "Manage Reports",
   },
   fr: {
     loading: "Chargement du tableau de bord administrateur...",
@@ -68,6 +69,7 @@ const translations = {
     addNewSpeciesButton: "Ajouter une Nouvelle Espèce",
     manageReactivationRequestsButton: "Gérer les Demandes de Réactivation",
     manageMessagesButton: "Gérer les Messages", 
+    manageReportsButton: "Gérer les Rapports",
   }
 };
 
@@ -76,11 +78,11 @@ export default function AdminDashboardPage() {
   const [, forceRender] = React.useState(0);
 
 
-  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en | keyof typeof translations.fr, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    let entry = translationSet[key];
-    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    let entry = translationSet[key as keyof typeof translations.en]; // Ensure key is valid for 'en'
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key as keyof typeof translations.en]; }
     if (typeof entry === 'function') { return entry(param); }
     return entry || key.toString();
   }, [language]);
@@ -95,18 +97,29 @@ export default function AdminDashboardPage() {
       unreadMessagesCount = mockUserMessages.filter(msg => msg.receiverId === 'admin' && !msg.isReadByReceiver).length;
   }
 
+  let pendingReportsCount = 0;
+  if (Array.isArray(mockReports)) {
+    pendingReportsCount = mockReports.filter(report => report.status === 'pending').length;
+  }
+
+
   React.useEffect(() => {
     const interval = setInterval(() => {
-      const currentPending = Array.isArray(mockReactivationRequests) ? mockReactivationRequests.filter(req => req.status === 'pending').length : 0;
-      const currentUnread = Array.isArray(mockUserMessages) ? mockUserMessages.filter(msg => msg.receiverId === 'admin' && !msg.isReadByReceiver).length : 0;
+      const currentPendingReactivation = Array.isArray(mockReactivationRequests) ? mockReactivationRequests.filter(req => req.status === 'pending').length : 0;
+      const currentUnreadMessages = Array.isArray(mockUserMessages) ? mockUserMessages.filter(msg => msg.receiverId === 'admin' && !msg.isReadByReceiver).length : 0;
+      const currentPendingReports = Array.isArray(mockReports) ? mockReports.filter(report => report.status === 'pending').length : 0;
       
       let needsRender = false;
-      if (currentPending !== pendingReactivationCount) {
-        pendingReactivationCount = currentPending; 
+      if (currentPendingReactivation !== pendingReactivationCount) {
+        pendingReactivationCount = currentPendingReactivation; 
         needsRender = true;
       }
-      if (currentUnread !== unreadMessagesCount) {
-        unreadMessagesCount = currentUnread; 
+      if (currentUnreadMessages !== unreadMessagesCount) {
+        unreadMessagesCount = currentUnreadMessages; 
+        needsRender = true;
+      }
+      if (currentPendingReports !== pendingReportsCount) {
+        pendingReportsCount = currentPendingReports;
         needsRender = true;
       }
       if(needsRender) {
@@ -115,7 +128,7 @@ export default function AdminDashboardPage() {
     }, 2000); 
     return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]); 
+  }, [language]); // Dependencies are correct, counts are updated via forceRender from interval logic
 
   if (loading) return <p>{t('loading')}</p>;
   if (!user || !user.isAdmin) {
@@ -132,7 +145,7 @@ export default function AdminDashboardPage() {
     { title: t('statTotalUsers'), value: "125", icon: <Users className="w-6 h-6 text-primary" />, href: "/admin/users" },
     { title: t('statTotalTreesTracked'), value: "876", icon: <TreePine className="w-6 h-6 text-primary" />, href: "/admin/trees" },
     { title: t('statSpeciesManaged'), value: "42", icon: <ListChecks className="w-6 h-6 text-primary" />, href: "/admin/species" },
-    { title: t('statPendingReports'), value: "3", icon: <BarChart3 className="w-6 h-6 text-primary" />, href: "/admin/reports" },
+    { title: t('statPendingReports'), value: pendingReportsCount.toString(), icon: <FileText className="w-6 h-6 text-primary" />, href: "/admin/reports" },
     { title: t('statPendingReactivation'), value: pendingReactivationCount.toString(), icon: <MailWarning className="w-6 h-6 text-primary" />, href: "/admin/reactivation-requests" },
     { title: t('statUnreadMessages'), value: unreadMessagesCount.toString(), icon: <MessageCircle className="w-6 h-6 text-primary" />, href: "/admin/messages" },
   ];
@@ -199,6 +212,16 @@ export default function AdminDashboardPage() {
             <Button variant="outline" asChild>
               <Link href="/admin/species/add" className="flex items-center justify-center w-full">
                 <span>{t('addNewSpeciesButton')}</span>
+              </Link>
+            </Button>
+             <Button variant="outline" asChild>
+              <Link href="/admin/reports" className="flex items-center justify-center w-full">
+                <span>{t('manageReportsButton')}</span>
+                 {pendingReportsCount > 0 && (
+                  <Badge variant="destructive" className="ml-2 px-1.5 py-0.5 text-xs h-5 leading-none">
+                    {pendingReportsCount}
+                  </Badge>
+                )}
               </Link>
             </Button>
             <Button variant="outline" asChild>

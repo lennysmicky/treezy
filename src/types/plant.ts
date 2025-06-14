@@ -58,3 +58,14 @@ export interface DiagnosisResult {
   potentialProblems: string;
   careTips: string;
 }
+
+export interface Report {
+  id: string;
+  treeId: string; 
+  treeName?: string; 
+  reportedByUserId: string; 
+  reason: string; 
+  status: 'pending' | 'investigating' | 'resolved' | 'rejected';
+  createdAt: string; // ISO date string
+  adminNotes?: string; 
+}

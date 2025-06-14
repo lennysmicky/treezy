@@ -1,5 +1,5 @@
 
-import type { Tree, Species, HealthStatus, TreeNote, TreeImage } from '@/types/plant';
+import type { Tree, Species, HealthStatus, TreeNote, TreeImage, Report } from '@/types/plant';
 import type { User as AdminUserType } from '@/types/user'; // Renamed to avoid conflict
 import type { UserMessage } from '@/types/messaging'; 
 
@@ -206,4 +206,11 @@ export let mockUserMessages: UserMessage[] = [
     timestamp: new Date(Date.now() - 86400000 * 2.5).toISOString(),
     isReadByReceiver: false, // Charlie has not read this
   }
+];
+
+export const mockReports: Report[] = [
+  { id: 'report-1', treeId: 'tree-1', treeName: 'Grand Old Oak', reportedByUserId: '1', reason: 'Suspicious activity near the tree, possible vandalism.', status: 'pending', createdAt: new Date(Date.now() - 86400000 * 2).toISOString() },
+  { id: 'report-2', treeId: 'tree-3', treeName: 'Street Maple', reportedByUserId: 'user@example.com', reason: 'Tree appears to be leaning dangerously towards the road.', status: 'pending', createdAt: new Date(Date.now() - 86400000 * 1).toISOString() },
+  { id: 'report-3', treeId: 'tree-2', treeName: 'Backyard Pine', reportedByUserId: '1', reason: 'Large dead branch that might fall.', status: 'resolved', createdAt: new Date(Date.now() - 86400000 * 5).toISOString(), adminNotes: 'Branch removed.' },
+  { id: 'report-4', treeId: 'tree-1', treeName: 'Grand Old Oak', reportedByUserId: '3', reason: 'Graffiti on the trunk.', status: 'pending', createdAt: new Date(Date.now() - 3600000 * 6).toISOString() }, // 6 hours ago
 ];
