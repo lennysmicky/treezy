@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react'; 
+import { CheckCircle, Leaf, UploadCloud, BrainCircuit, Trees } from 'lucide-react'; 
 import { useAuth } from '@/hooks/useAuth'; 
 import { useCallback } from 'react';
 
@@ -90,11 +90,11 @@ export default function HomePage() {
           <CardContent className="flex justify-center items-center p-4">
             <div className="relative w-full max-w-3xl aspect-[16/9] rounded-lg overflow-hidden">
               <Image 
-                src="https://placehold.co/1200x675.png" 
+                src="https://www.placedelanature.net/wp-content/plugins/phastpress/phast.php/c2VydmljZT1pbWFnZXMmc3JjPWh0dHBzJTNBJTJGJTJGd3d3LnBsYWNlZGVsYW5hdHVyZS5uZXQlMkZ3cC1jb250ZW50JTJGdXBsb2FkcyUyRjIwMjElMkYwMyUyRkZvcmV0LmpwZyZjYWNoZU1hcmtlcj0xNjIzMjM2NDIyLTg4MjY2MiZ0b2tlbj1lNGZkNzIzODY0MzAyZWQ1.q.jpg" 
                 alt="Illustration of a vibrant green ecosystem or landscape" 
                 layout="fill" 
                 objectFit="cover"
-                data-ai-hint="forest ecosystem"
+                data-ai-hint="forest nature"
                 priority={true}
               />
             </div>
