@@ -40,6 +40,7 @@ const translations = {
     userTreesSectionTitle: "Trees Added by Users",
     noTreesInThisSection: "No trees found in this section for the current filters.",
     noTreesAtAllAdmin: "No trees have been added to the system yet.",
+    unknownUser: "Unknown User", // New translation
   },
   fr: {
     loadingGrove: "Chargement de votre bosquet...",
@@ -62,6 +63,7 @@ const translations = {
     userTreesSectionTitle: "Arbres Ajoutés par les Utilisateurs",
     noTreesInThisSection: "Aucun arbre trouvé dans cette section pour les filtres actuels.",
     noTreesAtAllAdmin: "Aucun arbre n'a encore été ajouté au système.",
+    unknownUser: "Utilisateur Inconnu", // New translation
   }
 };
 
@@ -86,7 +88,6 @@ export default function TreesListPage() {
 
   const baseTreeList = useMemo(() => {
     if (!user) return [];
-    // Admin sees all trees for potential division, regular user sees only their own.
     return user.isAdmin ? [...mockTrees] : mockTrees.filter(tree => tree.userId === user.id);
   }, [user]);
 
@@ -109,23 +110,22 @@ export default function TreesListPage() {
         trees = trees.filter(tree => tree.healthStatus === filterHealth);
       }
       
-      setAllFilteredTrees(trees); // Store all filtered trees before division
+      setAllFilteredTrees(trees); 
 
       if (user.isAdmin) {
         const adminUserIds = new Set(initialMockAdminUsersData.filter(u => u.isAdmin).map(u => u.id));
         setAdminFilteredTrees(trees.filter(tree => adminUserIds.has(tree.userId)));
         setUserFilteredTrees(trees.filter(tree => !adminUserIds.has(tree.userId)));
       } else {
-        // For non-admins, all filtered trees are their own user trees.
         setUserFilteredTrees(trees); 
-        setAdminFilteredTrees([]); // Ensure admin list is empty for non-admins
+        setAdminFilteredTrees([]); 
       }
       setIsLoading(false);
     }
   }, [searchTerm, baseTreeList, authLoading, filterSpecies, filterHealth, user]);
   
   const uniqueSpecies = useMemo(() => {
-      const sourceList = user?.isAdmin ? mockTrees : baseTreeList; // Admin filter based on ALL trees in system
+      const sourceList = user?.isAdmin ? mockTrees : baseTreeList; 
       return Array.from(new Set(sourceList.map(t => {
           const speciesInfo = mockSpecies.find(s => s.scientificName === t.species);
           return { value: t.species, label: speciesInfo ? `${speciesInfo.commonName} (${t.species})` : t.species };
@@ -133,7 +133,7 @@ export default function TreesListPage() {
   }, [baseTreeList, user?.isAdmin]);
 
   const healthStatuses = useMemo(() => {
-      const sourceList = user?.isAdmin ? mockTrees : baseTreeList; // Admin filter based on ALL trees in system
+      const sourceList = user?.isAdmin ? mockTrees : baseTreeList; 
       return Array.from(new Set(sourceList.filter(t => t.healthStatus).map(t => t.healthStatus!)));
   }, [baseTreeList, user?.isAdmin]);
 
@@ -156,9 +156,14 @@ export default function TreesListPage() {
       <h2 className="text-2xl font-semibold font-headline mb-4">{sectionTitle}</h2>
       {trees.length > 0 ? (
         <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {trees.map(tree => (
-            <TreeCard key={tree.id} tree={tree} />
-          ))}
+          {trees.map(tree => {
+            let addedByInfo = t('unknownUser');
+            if (user.isAdmin) { // Only admins see "added by" info for now
+                const creator = initialMockAdminUsersData.find(u => u.id === tree.userId);
+                addedByInfo = creator ? (creator.name || creator.email) : t('unknownUser');
+            }
+            return <TreeCard key={tree.id} tree={tree} addedBy={user.isAdmin ? addedByInfo : undefined} />;
+          })}
         </div>
       ) : (
         <div className="text-center py-6 bg-card rounded-lg shadow">
@@ -242,11 +247,11 @@ export default function TreesListPage() {
             </>
           )}
         </>
-      ) : (
-        allFilteredTrees.length > 0 ? (
+      ) : ( // Non-admin view (only their trees)
+        allFilteredTrees.length > 0 ? ( 
           <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {allFilteredTrees.map(tree => ( // For non-admins, allFilteredTrees IS userFilteredTrees
-              <TreeCard key={tree.id} tree={tree} />
+            {allFilteredTrees.map(tree => (
+              <TreeCard key={tree.id} tree={tree} /> // No addedBy prop for non-admins
             ))}
           </div>
         ) : (
@@ -267,3 +272,4 @@ export default function TreesListPage() {
     </div>
   );
 }
+

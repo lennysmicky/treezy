@@ -6,12 +6,13 @@ import type { Tree, HealthStatus } from '@/types/plant';
 import { mockSpecies, TreeImageWithHint } from '@/lib/mockData';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MapPin, Leaf, CalendarDays, ShieldCheck, AlertTriangle, History } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth'; // For language context
-import { useCallback } from 'react'; // For t function
+import { MapPin, Leaf, CalendarDays, ShieldCheck, AlertTriangle, History, User } from 'lucide-react'; // Added User icon
+import { useAuth } from '@/hooks/useAuth'; 
+import { useCallback } from 'react'; 
 
 interface TreeCardProps {
   tree: Tree;
+  addedBy?: string; // New prop
 }
 
 const healthStatusIcons: Record<HealthStatus, React.ReactNode> = {
@@ -30,6 +31,7 @@ const translations = {
     monthsSuffix: "month(s)",
     lessThanAMonth: "Less than a month",
     ageUnknown: "Unknown",
+    addedByLabel: "Added by:", // New translation
   },
   fr: {
     viewDetails: "Voir les Détails",
@@ -39,10 +41,11 @@ const translations = {
     monthsSuffix: "mois",
     lessThanAMonth: "Moins d'un mois",
     ageUnknown: "Inconnu",
+    addedByLabel: "Ajouté par :", // New translation
   }
 };
 
-const TreeCard: FC<TreeCardProps> = ({ tree }) => {
+const TreeCard: FC<TreeCardProps> = ({ tree, addedBy }) => {
   const { language } = useAuth();
 
   const t = useCallback((key: keyof typeof translations.en) => {
@@ -121,6 +124,11 @@ const TreeCard: FC<TreeCardProps> = ({ tree }) => {
                 <span className="ml-1.5">{tree.healthStatus}</span>
             </p>
           )}
+          {addedBy && ( // Display who added the tree if info is available
+            <p className="flex items-center">
+              <User className="w-3 h-3 mr-1.5 shrink-0" /> {t('addedByLabel')} {addedBy}
+            </p>
+          )}
         </div>
       </CardContent>
       <CardFooter className="p-4 border-t">
@@ -133,3 +141,4 @@ const TreeCard: FC<TreeCardProps> = ({ tree }) => {
 };
 
 export default TreeCard;
+
