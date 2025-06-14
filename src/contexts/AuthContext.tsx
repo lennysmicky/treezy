@@ -4,7 +4,7 @@
 import type { User } from '@/types/user';
 import React, { createContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { mockUserMessages } from '@/lib/mockData'; // Import mockUserMessages
+import { mockUserMessages, initialMockAdminUsersData } from '@/lib/mockData'; // Import mockUserMessages and initialMockAdminUsersData
 
 interface AuthContextType {
   user: User | null;
@@ -35,7 +35,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (user.isAdmin) {
       count = mockUserMessages.filter(msg => msg.receiverId === 'admin' && !msg.isReadByReceiver).length;
     } else {
-      // Client user only gets notifications for messages sent by 'admin' to them
       count = mockUserMessages.filter(msg => msg.receiverId === user.id && msg.senderId === 'admin' && !msg.isReadByReceiver).length;
     }
     setUnreadMessagesCount(count);
@@ -56,12 +55,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    refreshUnreadMessages(); // Initial calculation
+    refreshUnreadMessages(); 
     const intervalId = setInterval(() => {
-      // This interval will periodically refresh the count.
-      // Changes made in message pages will also call refreshUnreadMessages for immediate updates.
       refreshUnreadMessages();
-    }, 5000); // Refresh every 5 seconds
+    }, 5000); 
     return () => clearInterval(intervalId);
   }, [user, refreshUnreadMessages]);
 
@@ -69,14 +66,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = (userData: User) => {
     localStorage.setItem('arborealUser', JSON.stringify(userData));
     setUser(userData);
-    // refreshUnreadMessages(); // Refresh count on login
-    router.push(userData.isAdmin ? '/admin/dashboard' : '/client/dashboard');
+
+    // Update mockData for admin view consistency during the session
+    const userIndexInMock = initialMockAdminUsersData.findIndex(u => u.id === userData.id);
+    if (userIndexInMock !== -1) {
+        initialMockAdminUsersData[userIndexInMock].name = userData.name || initialMockAdminUsersData[userIndexInMock].name;
+        initialMockAdminUsersData[userIndexInMock].avatarUrl = userData.avatarUrl || initialMockAdminUsersData[userIndexInMock].avatarUrl;
+        initialMockAdminUsersData[userIndexInMock].email = userData.email || initialMockAdminUsersData[userIndexInMock].email; // Keep email consistent
+    }
+    
+    // refreshUnreadMessages(); // Already called by useEffect on user change
+    if (!router.pathname || (router.pathname !== '/admin/dashboard' && router.pathname !== '/client/dashboard')) {
+        router.push(userData.isAdmin ? '/admin/dashboard' : '/client/dashboard');
+    }
   };
 
   const logout = () => {
     localStorage.removeItem('arborealUser');
     setUser(null);
-    setUnreadMessagesCount(0); // Reset count on logout
+    setUnreadMessagesCount(0); 
     router.push('/auth/login');
   };
 
@@ -93,3 +101,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     </AuthContext.Provider>
   );
 };
+

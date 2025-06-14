@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus, Check, ChevronsUpDown } from 'lucide-react'; // Removed User icon
+import { Send, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus, Check, ChevronsUpDown } from 'lucide-react'; 
 import { mockUserMessages, type UserMessage, initialMockAdminUsersData } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -64,7 +64,7 @@ interface ThreadInfo {
 }
 
 export default function AdminMessagesPage() {
-  const { user: adminUser, language, refreshUnreadMessages } = useAuth(); // Added refreshUnreadMessages
+  const { user: adminUser, language, refreshUnreadMessages } = useAuth(); 
   const { toast } = useToast();
   const [threads, setThreads] = useState<ThreadInfo[]>([]);
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
@@ -126,21 +126,20 @@ export default function AdminMessagesPage() {
 
       let changed = false;
       mockUserMessages.forEach(msg => {
-        // Mark messages from this user to admin as read
         if (msg.senderId === selectedThreadId && msg.receiverId === 'admin' && !msg.isReadByReceiver) {
           msg.isReadByReceiver = true;
           changed = true;
         }
       });
       if(changed) {
-        refreshUnreadMessages(); // Refresh count in context
+        refreshUnreadMessages(); 
         forceRender(c => c + 1);
       }
 
     } else {
       setCurrentMessages([]);
     }
-  }, [selectedThreadId, refreshUnreadMessages]); // Added refreshUnreadMessages to dependencies
+  }, [selectedThreadId, refreshUnreadMessages]); 
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -180,15 +179,13 @@ export default function AdminMessagesPage() {
     };
 
     mockUserMessages.push(newReply);
-    // No need to call setCurrentMessages directly, useEffect dependency on selectedThreadId handles it,
-    // and the interval in getThreads will also update threads list if this creates a new one.
     setReplyText('');
     toast({ title: t('messageSentToast') });
-    forceRender(c => c + 1); // Keep to update local display if needed
+    forceRender(c => c + 1); 
   };
   
   const currentThreadInfo = threads.find(t => t.threadId === selectedThreadId);
-  const recipientUserDetails = initialMockAdminUsersData.find(u => u.id === selectedThreadId);
+  const recipientUserDetails = initialMockAdminUsersData.find(u => u.id === composeTargetUserId || u.id === selectedThreadId);
   let conversationTitle = t('selectConversationPrompt');
   if (selectedThreadId) {
       conversationTitle = currentThreadInfo?.userName || recipientUserDetails?.name || (selectedThreadId ? `User: ${selectedThreadId}`: 'Conversation');
@@ -240,16 +237,16 @@ export default function AdminMessagesPage() {
                         <CommandEmpty>{t('noUserFound')}</CommandEmpty>
                         <CommandGroup>
                           {initialMockAdminUsersData
-                            .filter(u => u.id !== 'admin') // Exclude admin from being selected
+                            .filter(u => u.id !== 'admin') 
                             .map((user) => (
                               <CommandItem
                                 key={user.id}
-                                value={user.id} // Store user.id
-                                onSelect={(currentValue) => { // currentValue is user.id now
+                                value={user.id} 
+                                onSelect={(currentValue) => { 
                                   const newTargetId = currentValue === composeTargetUserId ? "" : currentValue;
                                   setComposeTargetUserId(newTargetId);
                                   if (newTargetId) {
-                                      setSelectedThreadId(newTargetId); // Directly use newTargetId
+                                      setSelectedThreadId(newTargetId); 
                                   }
                                   setComboboxOpen(false);
                                 }}
@@ -319,11 +316,12 @@ export default function AdminMessagesPage() {
                 <ScrollArea className="h-[calc(100%-70px)] p-4" ref={scrollAreaRef}>
                   {currentMessages.map(msg => {
                      const isFromAdmin = msg.senderId === 'admin';
+                     const senderDetails = initialMockAdminUsersData.find(u => u.id === msg.senderId);
                      const senderName = isFromAdmin ? 
                                     (adminUser ? (adminUser.name || adminUser.email || t('adminName')) : t('adminName')) : 
-                                    (initialMockAdminUsersData.find(u => u.id === msg.senderId)?.name || msg.senderName);
+                                    (senderDetails?.name || msg.senderName);
                      const senderInitial = senderName?.charAt(0).toUpperCase() || '?';
-                     const avatarUrl = isFromAdmin ? adminUser?.avatarUrl : initialMockAdminUsersData.find(u => u.id === msg.senderId)?.avatarUrl;
+                     const avatarUrl = isFromAdmin ? adminUser?.avatarUrl : senderDetails?.avatarUrl;
 
                     return (
                       <div
@@ -332,8 +330,8 @@ export default function AdminMessagesPage() {
                       >
                         {!isFromAdmin && (
                           <Avatar className="h-8 w-8 self-start">
-                            <AvatarImage src={avatarUrl} />
-                            <AvatarFallback className="bg-primary text-primary-foreground">{senderInitial}</AvatarFallback>
+                            <AvatarImage src={avatarUrl} alt={senderName} />
+                            <AvatarFallback className="bg-muted text-muted-foreground">{senderInitial}</AvatarFallback>
                           </Avatar>
                         )}
                         <div
@@ -351,7 +349,7 @@ export default function AdminMessagesPage() {
                         </div>
                         {isFromAdmin && (
                           <Avatar className="h-8 w-8 self-start">
-                             <AvatarImage src={avatarUrl} />
+                             <AvatarImage src={avatarUrl} alt={senderName} />
                              <AvatarFallback className="bg-accent text-accent-foreground">
                                 {adminUser?.name ? adminUser.name.charAt(0).toUpperCase() : <Shield size={16}/>}
                              </AvatarFallback>
@@ -395,3 +393,4 @@ export default function AdminMessagesPage() {
     </div>
   );
 }
+

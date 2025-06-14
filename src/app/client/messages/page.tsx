@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, Shield } from 'lucide-react'; // Removed User icon as not directly used here
+import { Send, Shield } from 'lucide-react'; 
 import { mockUserMessages, type UserMessage } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -60,11 +60,10 @@ export default function ClientMessagesPage() {
   useEffect(() => {
     if (user) {
       const userThreadMessages = mockUserMessages
-        .filter(msg => msg.threadId === user.id) // Only messages for this user's thread
+        .filter(msg => msg.threadId === user.id) 
         .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setMessages(userThreadMessages);
 
-      // Mark messages from admin as read
       let markedAsRead = false;
       mockUserMessages.forEach(msg => {
         if (msg.receiverId === user.id && msg.senderId === 'admin' && !msg.isReadByReceiver) {
@@ -73,8 +72,8 @@ export default function ClientMessagesPage() {
         }
       });
       if (markedAsRead) {
-        refreshUnreadMessages(); // Refresh count in context
-        forceRender(c => c + 1); // Force re-render if local display needs update (though it doesn't currently)
+        refreshUnreadMessages(); 
+        forceRender(c => c + 1); 
       }
     } else {
       setMessages([]);
@@ -88,7 +87,6 @@ export default function ClientMessagesPage() {
           .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
         if (JSON.stringify(currentMockMessages) !== JSON.stringify(messages)) {
           setMessages(currentMockMessages);
-           // Check for new unread messages from admin upon interval update
           let markedNewAsRead = false;
           mockUserMessages.forEach(msg => {
             if (msg.receiverId === user.id && msg.senderId === 'admin' && !msg.isReadByReceiver) {
@@ -101,7 +99,7 @@ export default function ClientMessagesPage() {
           }
         }
       }
-    }, 2000); // Increased polling interval slightly
+    }, 2000); 
     return () => clearInterval(interval);
   }, [user, messages, refreshUnreadMessages]);
 
@@ -128,7 +126,6 @@ export default function ClientMessagesPage() {
 
     try {
       mockUserMessages.push(messageToSend);
-      // No need to call setMessages directly here, the interval or useEffect above will pick it up
       setNewMessage('');
       toast({ title: t('messageSentToast') });
       forceRender(c => c + 1); 
@@ -170,8 +167,10 @@ export default function ClientMessagesPage() {
                   key={msg.id}
                   className={`flex items-end gap-2 mb-4 ${msg.senderId === user.id ? 'justify-end' : 'justify-start'}`}
                 >
-                  {msg.senderId !== user.id && ( // Message from Admin
+                  {msg.senderId !== user.id && ( 
                     <Avatar className="h-8 w-8 self-start">
+                       {/* Placeholder for admin avatar, can be made dynamic if admin users have avatars */}
+                      <AvatarImage src={undefined} alt={t('adminName')} /> 
                       <AvatarFallback className="bg-primary text-primary-foreground"><Shield size={16}/></AvatarFallback>
                     </Avatar>
                   )}
@@ -190,7 +189,7 @@ export default function ClientMessagesPage() {
                       {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
-                  {msg.senderId === user.id && ( // Message from User (self)
+                  {msg.senderId === user.id && ( 
                      <Avatar className="h-8 w-8 self-start">
                        <AvatarImage src={user.avatarUrl} alt={user.name || user.email} />
                        <AvatarFallback className="bg-accent text-accent-foreground">{userInitial}</AvatarFallback>
@@ -225,3 +224,4 @@ export default function ClientMessagesPage() {
     </div>
   );
 }
+
