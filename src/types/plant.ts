@@ -1,3 +1,4 @@
+
 export interface TreeNote {
   id: string;
   text: string;
@@ -6,9 +7,10 @@ export interface TreeNote {
 
 export interface TreeImage {
   id: string;
-  url: string; // URL to the image
+  url: string; // URL to the image or data URI
   caption?: string;
   uploadedAt: string; // ISO date string
+  dataAiHint?: string; // For AI-assisted image search
 }
 
 export enum HealthStatus {
@@ -28,14 +30,13 @@ export interface Tree {
   id: string;
   name: string;
   species: string; // Could be an ID linking to a Species object
-  age?: number; // in years
+  plantedAt: string; // ISO date string YYYY-MM-DD
   location: Location;
   description?: string;
   healthStatus?: HealthStatus;
   images?: TreeImage[];
   notes?: TreeNote[];
   userId: string; // To associate with a user
-  plantedAt?: string; // ISO date string
   lastCheckedAt?: string; // ISO date string
 }
 

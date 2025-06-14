@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Leaf, AlertTriangle, ShieldCheck, PlusCircle, ListTree, Settings } from 'lucide-react';
 import Image from 'next/image';
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 
 const translations = {
   en: {
@@ -70,15 +70,14 @@ const translations = {
 export default function ClientDashboardPage() {
   const { user, loading, language } = useAuth();
 
-  const t = (key: keyof typeof translations.en, param?: any) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-    if (typeof translationValue === 'function') {
-      return translationValue(param);
-    }
-    return translationValue || key.toString();
-  };
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
+  }, [language]);
 
   const userTrees = useMemo(() => {
     if (!user) return [];

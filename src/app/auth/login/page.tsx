@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useAuth } from '@/hooks/useAuth';
 import type { User } from '@/types/user';
 import { TreePine } from 'lucide-react';
-import { initialMockAdminUsersData } from '@/lib/mockData'; // Import user data with status
-import { useRouter } from 'next/navigation'; // Import useRouter
+import { initialMockAdminUsersData } from '@/lib/mockData'; 
+import { useRouter } from 'next/navigation'; 
 
 const translations = {
   en: {
@@ -26,7 +26,6 @@ const translations = {
     noAccountPrompt: "Don't have an account?",
     signUpLink: "Sign up",
     errorMessage: "Invalid email or password.",
-    // accountSuspendedError: "Your account is currently suspended. Please contact administration.", // Removed, handled by redirect
   },
   fr: {
     title: "Connexion à My Tree",
@@ -40,7 +39,6 @@ const translations = {
     noAccountPrompt: "Vous n'avez pas de compte ?",
     signUpLink: "S'inscrire",
     errorMessage: "Identifiants invalides.",
-    // accountSuspendedError: "Votre compte est suspendu. Veuillez adresser un message à l'administration.", // Removed
   }
 };
 
@@ -49,32 +47,34 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const { login, language } = useAuth();
   const [error, setError] = useState('');
-  const router = useRouter(); // Initialize router
+  const router = useRouter(); 
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
-  };
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
+  }, [language]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    // Mock users for login (simplified)
     const mockUserCredentials = [
-      { email: 'user@example.com', password: 'password', isAdmin: false, id: 'user@example.com', name: 'Test User' },
-      { email: 'admin@example.com', password: 'password', isAdmin: true, id: 'admin@example.com', name: 'Admin User' },
-      { email: 'charlie@example.com', password: 'password', isAdmin: false, id: '3', name: 'Charlie Brown'} // For testing suspended account
+      { email: 'user@example.com', password: 'password', isAdmin: false, id: 'user@example.com', name: 'Test User', avatarUrl: 'https://placehold.co/100x100.png' },
+      { email: 'admin@example.com', password: 'password', isAdmin: true, id: 'admin@example.com', name: 'Admin User', avatarUrl: 'https://placehold.co/100x100.png' },
+      { email: 'charlie@example.com', password: 'password', isAdmin: false, id: '3', name: 'Charlie Brown', avatarUrl: 'https://placehold.co/100x100.png'} 
     ];
 
     const foundUserCredential = mockUserCredentials.find(u => u.email === email && u.password === password);
 
     if (foundUserCredential) {
-      // Check status from initialMockAdminUsersData
       const userWithStatus = initialMockAdminUsersData.find(u => u.email === email);
 
       if (userWithStatus && userWithStatus.status === 'Suspended') {
-        router.push('/auth/suspended'); // Redirect to suspended page
+        router.push('/auth/suspended'); 
         return; 
       }
       
@@ -82,7 +82,8 @@ export default function LoginPage() {
         id: foundUserCredential.id, 
         email: foundUserCredential.email, 
         name: foundUserCredential.name, 
-        isAdmin: foundUserCredential.isAdmin 
+        isAdmin: foundUserCredential.isAdmin,
+        avatarUrl: foundUserCredential.avatarUrl, 
       };
       login(userToLogin);
 

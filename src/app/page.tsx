@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth'; 
+import { useCallback } from 'react';
 
 const translations = {
   en: {
@@ -37,7 +38,7 @@ const translations = {
     trackVisuallyTitle: "Suivez vos Arbres Visuellement",
     trackVisuallyDescription: "Visualisez l'emplacement de vos arbres sur cette carte placeholder. Dans une application complète, ce serait une carte interactive.",
     featureRecordsTitle: "Dossiers Détaillés des Arbres",
-    featureRecordsDesc: "Enregistrez l'espèce, l'âge, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
+    featureRecordsDesc: "Enregistrez l'espèce, la date de plantation, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
     featureUploadsTitle: "Téléchargements d'Images & Notes",
     featureUploadsDesc: "Suivez visuellement la croissance et documentez les observations avec des images et des notes.",
     featureAiDiagnosisTitle: "Diagnostic par IA",
@@ -53,10 +54,14 @@ const translations = {
 export default function HomePage() {
   const { language } = useAuth(); 
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
-  };
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
+  }, [language]);
 
   return (
     <div className="space-y-12">

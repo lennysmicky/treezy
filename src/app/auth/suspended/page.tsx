@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
 import { ShieldAlert, Mail, LogIn } from 'lucide-react';
-// import { useToast } from '@/hooks/use-toast'; // No longer needed for this page
-import { useRouter } from 'next/navigation'; // Import useRouter
+import { useRouter } from 'next/navigation'; 
+import { useCallback } from 'react';
 
 const translations = {
   en: {
@@ -15,32 +15,31 @@ const translations = {
     pageDescription: "Your access to My Tree is currently suspended.",
     reasonMessage: "This may be due to a violation of our terms of service or other administrative reasons.",
     contactAdminPrompt: "Please contact the administration for more information or to request account reactivation.",
-    requestReactivationButton: "Request Reactivation", // Changed button text
+    requestReactivationButton: "Request Reactivation", 
     backToLoginButton: "Back to Login",
-    // contactAdminToastTitle: "Contact Admin (Simulated)", // Toast removed
-    // contactAdminToastDescription: "In a real application, this would open a contact form or your email client.", // Toast removed
   },
   fr: {
     pageTitle: "Compte Suspendu",
     pageDescription: "Votre accès à My Tree est actuellement suspendu.",
     reasonMessage: "Cela peut être dû à une violation de nos conditions d'utilisation ou à d'autres raisons administratives.",
     contactAdminPrompt: "Veuillez contacter l'administration pour plus d'informations ou pour demander la réactivation de votre compte.",
-    requestReactivationButton: "Demander la Réactivation", // Changed button text
+    requestReactivationButton: "Demander la Réactivation", 
     backToLoginButton: "Retour à la Connexion",
-    // contactAdminToastTitle: "Contacter l'Admin (Simulation)", // Toast removed
-    // contactAdminToastDescription: "Dans une application réelle, cela ouvrirait un formulaire de contact ou votre client de messagerie.", // Toast removed
   }
 };
 
 export default function SuspendedAccountPage() {
   const { language } = useAuth();
-  // const { toast } = useToast(); // No longer needed
-  const router = useRouter(); // Initialize router
+  const router = useRouter(); 
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
-  };
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
+  }, [language]);
 
   const handleRequestReactivation = () => {
     router.push('/auth/request-reactivation');

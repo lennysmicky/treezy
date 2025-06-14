@@ -51,7 +51,7 @@ async function saveTree(treeData: TreeFormData, userId: string) {
     id: newTreeId,
     name: treeData.name,
     species: treeData.species,
-    age: treeData.age,
+    plantedAt: treeData.plantedAt,
     location: {
       latitude: treeData.latitude,
       longitude: treeData.longitude,
@@ -62,7 +62,6 @@ async function saveTree(treeData: TreeFormData, userId: string) {
     images: treeData.images || [], 
     notes: [],   
     userId: userId,
-    plantedAt: new Date().toISOString(), 
     lastCheckedAt: new Date().toISOString(),
   };
 
@@ -80,20 +79,10 @@ export default function AddTreePage() {
 
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    // Ensure we have a valid language source, defaulting to 'en'
-    const currentLanguageTranslations = translations[lang] || translations.en;
-    // Get the specific translation entry
-    let entry = currentLanguageTranslations[key];
-
-    // If the key is not in the current language, try falling back to English explicitly
-    if (entry === undefined && lang !== 'en') {
-      entry = translations.en[key];
-    }
-
-    if (typeof entry === 'function') {
-      return entry(param); // Call the function with the parameter
-    }
-    // If not a function, or if entry is undefined after fallbacks, return it or the key
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
     return entry || key.toString();
   }, [language]);
 

@@ -61,9 +61,13 @@ export default function TreesListPage() {
   const [filterSpecies, setFilterSpecies] = useState<string>("all");
   const [filterHealth, setFilterHealth] = useState<string>("all");
 
-  const t = useCallback((key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
 
   useEffect(() => {
@@ -195,4 +199,3 @@ export default function TreesListPage() {
     </div>
   );
 }
-

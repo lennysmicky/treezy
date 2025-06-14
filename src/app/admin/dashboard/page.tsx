@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Users, TreePine, ListChecks, BarChart3, MailWarning, MessageCircle } from 'lucide-react'; 
 import { mockReactivationRequests, mockUserMessages } from '@/lib/mockData'; 
-import React, { useCallback } from 'react'; // Import React for useMemo if kept, or direct calculation
+import React, { useCallback } from 'react'; 
 
 
 const translations = {
@@ -78,11 +78,10 @@ export default function AdminDashboardPage() {
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-    if (typeof translationValue === 'function') {
-      return translationValue(param);
-    }
-    return translationValue || key.toString();
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
   
   let pendingReactivationCount = 0;
@@ -102,11 +101,11 @@ export default function AdminDashboardPage() {
       
       let needsRender = false;
       if (currentPending !== pendingReactivationCount) {
-        pendingReactivationCount = currentPending; // Update the variable used in stats
+        pendingReactivationCount = currentPending; 
         needsRender = true;
       }
       if (currentUnread !== unreadMessagesCount) {
-        unreadMessagesCount = currentUnread; // Update the variable used in stats
+        unreadMessagesCount = currentUnread; 
         needsRender = true;
       }
       if(needsRender) {
@@ -115,7 +114,7 @@ export default function AdminDashboardPage() {
     }, 2000); 
     return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]); // Re-run if language changes to update stats potentially
+  }, [language]); 
 
   if (loading) return <p>{t('loading')}</p>;
   if (!user || !user.isAdmin) {
@@ -193,4 +192,3 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
-

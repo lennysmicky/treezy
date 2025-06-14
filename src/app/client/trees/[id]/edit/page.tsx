@@ -64,7 +64,7 @@ async function updateTree(treeId: string, treeData: TreeFormData, userId: string
     ...existingTree,
     name: treeData.name,
     species: treeData.species,
-    age: treeData.age,
+    plantedAt: treeData.plantedAt,
     description: treeData.description,
     healthStatus: treeData.healthStatus,
     location: {
@@ -93,20 +93,10 @@ export default function EditTreePage() {
 
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    // Ensure we have a valid language source, defaulting to 'en'
-    const currentLanguageTranslations = translations[lang] || translations.en;
-    // Get the specific translation entry
-    let entry = currentLanguageTranslations[key];
-
-    // If the key is not in the current language, try falling back to English explicitly
-    if (entry === undefined && lang !== 'en') {
-      entry = translations.en[key];
-    }
-
-    if (typeof entry === 'function') {
-      return entry(param); // Call the function with the parameter
-    }
-    // If not a function, or if entry is undefined after fallbacks, return it or the key
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
     return entry || key.toString();
   }, [language]);
 
@@ -131,7 +121,6 @@ export default function EditTreePage() {
     if (!user || !tree) return;
     setIsSubmitting(true);
     try {
-      // Pass the complete 'data' which now includes 'images' from TreeForm
       const result = await updateTree(tree.id, data, user.id);
       if (result.success) {
         toast({ title: t('treeUpdateSuccessTitle'), description: t('treeUpdateSuccessDesc', data.name) });

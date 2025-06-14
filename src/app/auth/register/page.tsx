@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -52,10 +52,14 @@ export default function RegisterPage() {
   const { login, language } = useAuth();
   const [error, setError] = useState('');
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
-  };
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
+  }, [language]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,7 +68,13 @@ export default function RegisterPage() {
       setError(t('passwordMismatchError'));
       return;
     }
-    const newUser: User = { id: Date.now().toString(), email, name, isAdmin: false };
+    const newUser: User = { 
+        id: Date.now().toString(), 
+        email, 
+        name, 
+        isAdmin: false, 
+        avatarUrl: `https://placehold.co/100x100.png?text=${name.charAt(0) || 'U'}` 
+    };
     login(newUser);
   };
 

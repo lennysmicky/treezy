@@ -2,7 +2,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react'; // Added useCallback
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import MapComponent from '@/components/common/MapComponent';
@@ -14,7 +14,7 @@ import type { Tree, Species, TreeNote, TreeImage as TreeImageType } from '@/type
 import { useAuth } from '@/hooks/useAuth';
 import NotesSection from '@/components/client/NotesSection';
 import DiagnosisForm from '@/components/client/DiagnosisForm';
-import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit } from 'lucide-react';
+import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit, History } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 
@@ -33,7 +33,7 @@ const translations = {
     tabDiagnosis: "AI Diagnosis",
     treeInfoTitle: "Tree Information",
     speciesLabel: "Species:",
-    ageLabel: "Age:",
+    currentAgeLabel: "Current Age:",
     healthStatusLabel: "Health Status:",
     plantedLabel: "Planted:",
     lastCheckedLabel: "Last Checked:",
@@ -53,7 +53,10 @@ const translations = {
     treeNotFoundMessage: "Tree Not Found",
     treeNotFoundDescriptionLong: "The tree you are looking for does not exist or you do not have permission to view it.",
     backToMyTreesButton: "Back to My Trees",
-    yearsSuffix: "years",
+    yearsSuffix: "year(s)",
+    monthsSuffix: "month(s)",
+    lessThanAMonth: "Less than a month",
+    ageUnknown: "Unknown",
   },
   fr: {
     loadingDetails: "Chargement des détails de l'arbre...",
@@ -69,7 +72,7 @@ const translations = {
     tabDiagnosis: "Diagnostic IA",
     treeInfoTitle: "Informations sur l'Arbre",
     speciesLabel: "Espèce :",
-    ageLabel: "Âge :",
+    currentAgeLabel: "Âge Actuel :",
     healthStatusLabel: "État de Santé :",
     plantedLabel: "Planté le :",
     lastCheckedLabel: "Vérifié le :",
@@ -89,12 +92,14 @@ const translations = {
     treeNotFoundMessage: "Arbre Non Trouvé",
     treeNotFoundDescriptionLong: "L'arbre que vous cherchez n'existe pas ou vous n'avez pas la permission de le voir.",
     backToMyTreesButton: "Retour à Mes Arbres",
-    yearsSuffix: "ans",
+    yearsSuffix: "an(s)",
+    monthsSuffix: "mois",
+    lessThanAMonth: "Moins d'un mois",
+    ageUnknown: "Inconnu",
   }
 };
 
 
-// This would be an API call in a real app
 const getTreeById = async (id: string, userId: string): Promise<Tree | undefined> => {
   await new Promise(resolve => setTimeout(resolve, 300)); 
   const tree = mockTrees.find(t => t.id === id && t.userId === userId);
@@ -108,7 +113,7 @@ const getSpeciesByName = (name: string): Species | undefined => {
 export default function TreeDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { user, loading: authLoading, language } = useAuth(); // Added language
+  const { user, loading: authLoading, language } = useAuth();
   const [tree, setTree] = useState<Tree | null>(null);
   const [speciesInfo, setSpeciesInfo] = useState<Species | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -119,12 +124,10 @@ export default function TreeDetailPage() {
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-
-    if (typeof translationValue === 'function') {
-      return translationValue(param); 
-    }
-    return translationValue || key.toString();
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
 
   useEffect(() => {
@@ -165,11 +168,41 @@ export default function TreeDetailPage() {
     }
   };
 
+  const calculateAge = useCallback((plantedDateString: string): string => {
+    if (!plantedDateString) return t('ageUnknown');
+    const plantedDate = new Date(plantedDateString);
+    const today = new Date();
+    
+    if (isNaN(plantedDate.getTime())) return t('ageUnknown'); // Invalid date
+
+    let ageYears = today.getFullYear() - plantedDate.getFullYear();
+    const monthDiff = today.getMonth() - plantedDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < plantedDate.getDate())) {
+      ageYears--;
+    }
+
+    if (ageYears < 0) return t('lessThanAMonth'); // Planted in the future or very recently
+
+    if (ageYears === 0) {
+      let ageMonths = (today.getFullYear() - plantedDate.getFullYear()) * 12;
+      ageMonths -= plantedDate.getMonth();
+      ageMonths += today.getMonth();
+      if (today.getDate() < plantedDate.getDate()) {
+          ageMonths--;
+      }
+      if (ageMonths < 0) ageMonths = 0; // Ensure months are not negative
+      return ageMonths <= 0 ? t('lessThanAMonth') : `${ageMonths} ${t('monthsSuffix')}`;
+    }
+    return `${ageYears} ${t('yearsSuffix')}`;
+  }, [t]);
+
+
   if (isLoading || authLoading) {
     return <div className="text-center py-10">{t('loadingDetails')}</div>;
   }
   
-  if (!user && !authLoading) { // Prompt to login if not loading and no user
+  if (!user && !authLoading) {
     return (
       <div className="text-center py-10">
         <p className="mb-4">{t('loginPrompt')}</p>
@@ -234,7 +267,7 @@ export default function TreeDetailPage() {
                 </CardHeader>
                 <CardContent className="space-y-3 text-foreground/90">
                   <p className="flex items-center"><Leaf className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('speciesLabel')}</strong> {speciesInfo?.commonName || tree.species} <em>({tree.species})</em></p>
-                  {tree.age && <p className="flex items-center"><CalendarDays className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('ageLabel')}</strong> {tree.age} {t('yearsSuffix')}</p>}
+                  <p className="flex items-center"><History className="w-5 h-5 mr-2 text-primary shrink-0" /> <strong>{t('currentAgeLabel')}</strong> {calculateAge(tree.plantedAt)}</p>
                   {tree.healthStatus && (
                     <p className="flex items-center">
                       {healthStatusIcons[tree.healthStatus] || <Info className="w-5 h-5 mr-2 text-gray-500 shrink-0" />}
@@ -342,4 +375,3 @@ export default function TreeDetailPage() {
     </div>
   );
 }
-

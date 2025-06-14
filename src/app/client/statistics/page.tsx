@@ -6,12 +6,12 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { mockTrees, mockSpecies } from '@/lib/mockData';
-import type { Tree, Species, TreeNote, HealthStatus as HealthStatusType } from '@/types/plant'; // Renamed HealthStatus import
+import type { Tree, Species, TreeNote, HealthStatus as HealthStatusType } from '@/types/plant';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, ClipboardList, CheckCircle } from 'lucide-react';
-import { useMemo, useCallback } from 'react'; // Import useCallback
+import { useMemo, useCallback } from 'react';
 import { HealthStatus as HealthStatusEnum } from '@/types/plant';
-import React from 'react'; // Import React
+import React from 'react';
 
 const translations = {
   en: {
@@ -69,12 +69,11 @@ export default function ClientStatisticsPage() {
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-    if (typeof translationValue === 'function') {
-      return translationValue(param);
-    }
-    return translationValue || key.toString();
-  }, [language]); // Ensure 't' function is recreated when language changes
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
+  }, [language]);
 
   const userTrees = useMemo(() => {
     if (!user) return [];
@@ -228,4 +227,3 @@ export default function ClientStatisticsPage() {
     </div>
   );
 }
-

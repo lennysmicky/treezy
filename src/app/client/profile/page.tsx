@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UserCircle, Edit3, Mail, ShieldCheck, Lock, Image as ImageIcon } from 'lucide-react';
-import { useState, useEffect, useCallback } from 'react'; // Added useCallback
+import { useState, useEffect, useCallback } from 'react';
 import type { User } from '@/types/user';
 import { useToast } from '@/hooks/use-toast';
 import ImageUpload from '@/components/client/ImageUpload';
@@ -100,11 +100,10 @@ export default function ClientProfilePage() {
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-    if (typeof translationValue === 'function') {
-      return translationValue(param);
-    }
-    return translationValue || key.toString();
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
 
   useEffect(() => {

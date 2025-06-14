@@ -62,22 +62,19 @@ export default function AdminAddUserPage() {
   const t = useCallback((key: keyof typeof translations.en, param1?: any, param2?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-    if (typeof translationValue === 'function') {
-      return translationValue(param1, param2);
-    }
-    return translationValue || key.toString();
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param1, param2); }
+    return entry || key.toString();
   }, [language]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you'd send this data to your backend
-    console.log("Simulating user creation:", { name, email, role, password }); // Log password for demo, never in production
+    console.log("Simulating user creation:", { name, email, role, password }); 
     toast({
       title: t('userAddedSuccessTitle'),
       description: t('userAddedSuccessDescription', email, role),
     });
-    // Reset form (optional)
     setName('');
     setEmail('');
     setPassword('');
@@ -161,4 +158,3 @@ export default function AdminAddUserPage() {
     </div>
   );
 }
-

@@ -91,11 +91,10 @@ export default function ClientSettingsPage() {
   const t = useCallback((key: TranslationKey, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translation = translationSet[key];
-    if (typeof translation === 'function') {
-      return translation(param);
-    }
-    return translation || key.toString();
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
 
 

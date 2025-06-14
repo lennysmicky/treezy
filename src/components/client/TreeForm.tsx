@@ -16,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import MapComponent from '@/components/common/MapComponent';
 import { useEffect, useState, useRef, useCallback } from 'react';
-import ImageUpload from '@/components/client/ImageUpload';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from '@/hooks/use-toast';
@@ -32,8 +31,8 @@ const translations = {
     speciesLabel: "Species",
     speciesPlaceholder: "Select species",
     otherSpeciesOption: "Other (Specify if not listed)",
-    ageLabel: "Age (Years)",
-    agePlaceholder: "e.g., 15",
+    plantedAtLabel: "Planting Date",
+    plantedAtPlaceholder: "YYYY-MM-DD",
     descriptionLabel: "Description",
     descriptionPlaceholder: "Notes about the tree, its history, or appearance.",
     healthStatusLabel: "Health Status",
@@ -66,7 +65,8 @@ const translations = {
     savingText: "Saving...",
     errorNameMin: "Name must be at least 3 characters",
     errorSpeciesRequired: "Species is required",
-    errorAgeMin: "Age cannot be negative",
+    errorPlantedAtRequired: "Planting date is required",
+    errorPlantedAtInvalid: "Invalid date format for planting date.",
     errorLatMinMax: "Latitude must be between -90 and 90",
     errorLonMinMax: "Longitude must be between -180 and 180",
   },
@@ -77,8 +77,8 @@ const translations = {
     speciesLabel: "Espèce",
     speciesPlaceholder: "Sélectionner une espèce",
     otherSpeciesOption: "Autre (Spécifier si non listé)",
-    ageLabel: "Âge (Années)",
-    agePlaceholder: "ex: 15",
+    plantedAtLabel: "Date de Plantation",
+    plantedAtPlaceholder: "AAAA-MM-JJ",
     descriptionLabel: "Description",
     descriptionPlaceholder: "Notes sur l'arbre, son histoire, ou son apparence.",
     healthStatusLabel: "État de Santé",
@@ -111,16 +111,19 @@ const translations = {
     savingText: "Enregistrement...",
     errorNameMin: "Le nom doit comporter au moins 3 caractères",
     errorSpeciesRequired: "L'espèce est requise",
-    errorAgeMin: "L'âge ne peut pas être négatif",
+    errorPlantedAtRequired: "La date de plantation est requise",
+    errorPlantedAtInvalid: "Format de date invalide pour la date de plantation.",
     errorLatMinMax: "La latitude doit être entre -90 et 90",
     errorLonMinMax: "La longitude doit être entre -180 et 180",
   }
 };
 
 const treeFormSchema = z.object({
-  name: z.string().min(3, { message: translations.en.errorNameMin }), // Default to EN for schema, UI will use detected lang
+  name: z.string().min(3, { message: translations.en.errorNameMin }),
   species: z.string().min(1, { message: translations.en.errorSpeciesRequired }),
-  age: z.coerce.number().min(0, { message: translations.en.errorAgeMin }).optional(),
+  plantedAt: z.string()
+    .min(1, { message: translations.en.errorPlantedAtRequired })
+    .refine((val) => !isNaN(Date.parse(val)), { message: translations.en.errorPlantedAtInvalid }),
   description: z.string().optional(),
   healthStatus: z.nativeEnum(HealthStatus).optional(),
   latitude: z.coerce.number().min(-90, { message: translations.en.errorLatMinMax }).max(90, { message: translations.en.errorLatMinMax }),
@@ -128,7 +131,7 @@ const treeFormSchema = z.object({
   address: z.string().optional(),
   images: z.array(z.object({
     id: z.string(),
-    url: z.string(),
+    url: z.string(), // Can be data URI or actual URL
     caption: z.string().optional(),
     uploadedAt: z.string(),
     dataAiHint: z.string().optional(),
@@ -148,9 +151,13 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
   const { language } = useAuth();
   const { toast } = useToast();
 
-  const t = useCallback((key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
   
   const { register, handleSubmit, control, formState: { errors }, setValue, watch, getValues } = useForm<TreeFormData>({
@@ -158,7 +165,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
     defaultValues: {
       name: initialData?.name || '',
       species: initialData?.species || '',
-      age: initialData?.age || undefined,
+      plantedAt: initialData?.plantedAt || new Date().toISOString().split('T')[0],
       description: initialData?.description || '',
       healthStatus: initialData?.healthStatus || undefined,
       latitude: initialData?.location?.latitude || 0,
@@ -223,7 +230,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
   };
 
   const handleStartCamera = async () => {
-    setHasCameraPermission(null);
+    setHasCameraPermission(null); // Reset permission state
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -242,12 +249,8 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         });
       }
     } else {
-        setHasCameraPermission(false);
-         toast({
-          variant: 'destructive',
-          title: t('cameraErrorTitle'),
-          description: "Camera API not supported in this browser.",
-        });
+       setHasCameraPermission(false);
+       toast({ variant: 'destructive', title: t('cameraErrorTitle'), description: "Camera API not supported in this browser."});
     }
   };
 
@@ -264,7 +267,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         const newImage: TreeImageType = {
           id: `cam-${Date.now()}`,
           url: dataUrl,
-          caption: `Photo from camera ${new Date().toLocaleTimeString()}`,
+          caption: `Photo from camera ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
           uploadedAt: new Date().toISOString(),
           dataAiHint: 'camera tree',
         };
@@ -281,7 +284,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
     }
     setCameraStream(null);
     setShowCameraModal(false);
-    setHasCameraPermission(null);
+    // Do not reset hasCameraPermission here, so the Alert stays if permission was denied.
   };
 
   const removeImage = (imageId: string) => {
@@ -293,24 +296,23 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
     onSubmit({...data, images: internalImages});
   };
   
-  // Dynamic error messages based on language
   const getErrorMessage = (fieldError: any) => {
     if (!fieldError || !fieldError.message) return undefined;
-    // For Zod, the message is directly available. We map default EN messages from schema to current language.
     const errorKeyMap: Record<string, keyof typeof translations.en> = {
         [translations.en.errorNameMin]: 'errorNameMin',
         [translations.en.errorSpeciesRequired]: 'errorSpeciesRequired',
-        [translations.en.errorAgeMin]: 'errorAgeMin',
-        [translations.en.errorLatMinMax]: 'errorLatMinMax', // Used for both min and max
-        [translations.en.errorLonMinMax]: 'errorLonMinMax', // Used for both min and max
+        [translations.en.errorPlantedAtRequired]: 'errorPlantedAtRequired',
+        [translations.en.errorPlantedAtInvalid]: 'errorPlantedAtInvalid',
+        [translations.en.errorLatMinMax]: 'errorLatMinMax',
+        [translations.en.errorLonMinMax]: 'errorLonMinMax',
     };
-    const key = errorKeyMap[fieldError.message];
-    return key ? t(key) : fieldError.message;
+    const key = errorKeyMap[fieldError.message] || fieldError.message as keyof typeof translations.en;
+    return t(key as keyof typeof translations.en); // Cast needed if key might not be in translations
   };
 
 
   return (
-    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6" id="tree-form">
       <Card>
         <CardHeader><CardTitle className="font-headline">{t('basicInfoTitle')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
@@ -345,9 +347,9 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
           </div>
 
           <div>
-            <Label htmlFor="age">{t('ageLabel')}</Label>
-            <Input id="age" type="number" {...register('age')} placeholder={t('agePlaceholder')} />
-            {errors.age && <p className="text-sm text-destructive">{getErrorMessage(errors.age)}</p>}
+            <Label htmlFor="plantedAt">{t('plantedAtLabel')}</Label>
+            <Input id="plantedAt" type="date" {...register('plantedAt')} placeholder={t('plantedAtPlaceholder')} />
+            {errors.plantedAt && <p className="text-sm text-destructive">{getErrorMessage(errors.plantedAt)}</p>}
           </div>
 
           <div>
@@ -379,13 +381,26 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="images">
         <CardHeader>
             <CardTitle className="font-headline">{t('manageImagesTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
-                <ImageUpload onImageSelect={handleFileSelect} currentImageUrl={undefined} /> 
+                {/* Using a label as a button for file input for better styling control */}
+                <Label 
+                    htmlFor="tree-image-upload-input"
+                    className="cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+                >
+                    <UploadCloud /> {t('uploadImageButton')}
+                </Label>
+                <Input
+                  id="tree-image-upload-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileSelect(e.target.files ? e.target.files[0] : null)}
+                  className="sr-only" // Visually hidden, triggered by the label
+                />
                 <Button type="button" variant="outline" onClick={() => setShowCameraModal(true)} className="flex items-center gap-2">
                     <Camera /> {t('takePictureButton')}
                 </Button>
@@ -401,13 +416,13 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
                       variant="destructive" 
                       size="icon" 
                       type="button"
-                      className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity z-10"
                       onClick={() => removeImage(img.id)}
                       aria-label={t('removeImageLabel')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                    {img.caption && <p className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs p-1 truncate" title={img.caption}>{img.caption}</p>}
+                    {img.caption && <p className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs p-1 truncate z-0" title={img.caption}>{img.caption}</p>}
                   </div>
                 ))}
               </div>
@@ -425,6 +440,11 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
             <DialogTitle className="font-headline">{t('cameraModalTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+             {!cameraStream && !hasCameraPermission && (
+                 <Button onClick={handleStartCamera} className="w-full">
+                    <Camera className="mr-2"/> {t('startCameraButton')}
+                </Button>
+            )}
             {hasCameraPermission === false && (
               <Alert variant="destructive">
                 <VideoOff className="h-4 w-4" />
@@ -432,17 +452,14 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
                 <AlertDescription>{t('noCameraPermissionDescription')}</AlertDescription>
               </Alert>
             )}
-            {(!cameraStream && hasCameraPermission !== false) && (
-                 <Button onClick={handleStartCamera} className="w-full" disabled={hasCameraPermission === null && !cameraStream}>
-                    <Camera className="mr-2"/> {t('startCameraButton')}
-                </Button>
-            )}
-            {(cameraStream && hasCameraPermission === true) && (
-              <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
+             <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
                 <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-              </div>
-            )}
-             {hasCameraPermission === null && !cameraStream && <p className="text-sm text-muted-foreground text-center">{t('startCameraButton')} to preview.</p>}
+                {!cameraStream && hasCameraPermission !== false && (
+                    <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+                        {hasCameraPermission === null ? t('cameraPreviewTitle') : ''}
+                    </div>
+                )}
+            </div>
           </div>
           <DialogFooter className="sm:justify-between gap-2 mt-2">
             <DialogClose asChild>
@@ -450,7 +467,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
                   {t('closeButton')}
                 </Button>
             </DialogClose>
-            {cameraStream && (
+            {cameraStream && hasCameraPermission && (
               <Button type="button" onClick={handleCapturePhoto} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                 <CheckCircle className="mr-2"/>{t('captureButton')}
               </Button>
@@ -501,5 +518,3 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
 };
 
 export default TreeForm;
-
-    

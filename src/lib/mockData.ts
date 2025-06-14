@@ -9,10 +9,10 @@ export interface AdminUserForMock extends AdminUserType {
 }
 
 export const initialMockAdminUsersData: AdminUserForMock[] = [
-  { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15' },
-  { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User', status: 'Active', joined: '2023-02-20' },
-  { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin', status: 'Active', joined: '2023-03-10' },
-  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User', status: 'Suspended', joined: '2023-04-05' },
+  { id: '1', name: 'Alice Wonderland', email: 'alice@example.com', role: 'User', status: 'Active', joined: '2023-01-15', avatarUrl: 'https://placehold.co/100x100.png' },
+  { id: 'user@example.com', name: 'Test User', email: 'user@example.com', role: 'User', status: 'Active', joined: '2023-02-20', avatarUrl: 'https://placehold.co/100x100.png' },
+  { id: 'admin@example.com', name: 'Admin User', email: 'admin@example.com', role: 'Admin', status: 'Active', joined: '2023-03-10', avatarUrl: 'https://placehold.co/100x100.png' },
+  { id: '3', name: 'Charlie Brown', email: 'charlie@example.com', role: 'User', status: 'Suspended', joined: '2023-04-05', avatarUrl: 'https://placehold.co/100x100.png' },
 ];
 
 
@@ -73,7 +73,7 @@ export const mockTrees: Tree[] = [
     id: 'tree-1',
     name: 'Grand Old Oak',
     species: mockSpecies[0].scientificName,
-    age: 150,
+    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 150)).toISOString().split('T')[0], // Approx 150 years ago
     location: { latitude: 40.7128, longitude: -74.0060, address: 'Central Park, New York' },
     description: 'A magnificent oak tree near the pond. Popular spot for picnics.',
     healthStatus: 'Healthy' as HealthStatus,
@@ -85,15 +85,14 @@ export const mockTrees: Tree[] = [
         {...mockNotes[0], id: 'note-1-1'},
         {...mockNotes[1], id: 'note-1-2'}
     ],
-    userId: '1', // Corresponds to mockUser
-    plantedAt: new Date('1874-05-10').toISOString(),
-    lastCheckedAt: new Date(Date.now() - 86400000 * 7).toISOString(), // 7 days ago
+    userId: '1', 
+    lastCheckedAt: new Date(Date.now() - 86400000 * 7).toISOString(), 
   },
   {
     id: 'tree-2',
     name: 'Backyard Pine',
     species: mockSpecies[1].scientificName,
-    age: 25,
+    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 25)).toISOString().split('T')[0], // Approx 25 years ago
     location: { latitude: 34.0522, longitude: -118.2437, address: 'Residential Area, Los Angeles' },
     description: 'Tall pine in the corner of the yard, provides good shade.',
     healthStatus: 'Requires Attention' as HealthStatus,
@@ -104,20 +103,18 @@ export const mockTrees: Tree[] = [
         {...mockNotes[0], id: 'note-2-1', text: 'Needles are browning at the tips.'}
     ],
     userId: '1',
-    plantedAt: new Date('1999-08-20').toISOString(),
-    lastCheckedAt: new Date(Date.now() - 86400000 * 14).toISOString(), // 14 days ago
+    lastCheckedAt: new Date(Date.now() - 86400000 * 14).toISOString(), 
   },
   {
     id: 'tree-3',
     name: 'Street Maple',
     species: mockSpecies[2].scientificName,
-    age: 15,
+    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 15)).toISOString().split('T')[0], // Approx 15 years ago
     location: { latitude: 41.8781, longitude: -87.6298, address: 'Michigan Avenue, Chicago' },
     description: 'A vibrant maple tree planted by the city council.',
     healthStatus: 'Diseased' as HealthStatus,
-    userId: '2', // Corresponds to mockAdminUser (for variety)
-    plantedAt: new Date('2009-04-01').toISOString(),
-    lastCheckedAt: new Date(Date.now() - 86400000 * 30).toISOString(), // 30 days ago
+    userId: '2', 
+    lastCheckedAt: new Date(Date.now() - 86400000 * 30).toISOString(), 
     notes: [{id: 'note-3-1', text: 'Showing signs of tar spot disease on leaves.', createdAt: new Date(Date.now() - 86400000 * 4).toISOString()}]
   },
 ];

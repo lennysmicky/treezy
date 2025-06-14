@@ -29,11 +29,10 @@ export default function AdminUserDetailPage() {
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
-    const translationValue = translationSet[key];
-    if (typeof translationValue === 'function') {
-      return translationValue(param);
-    }
-    return translationValue || key.toString();
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
 
   const id = params.id; 
@@ -54,4 +53,3 @@ export default function AdminUserDetailPage() {
     </div>
   );
 }
-

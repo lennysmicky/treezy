@@ -59,9 +59,13 @@ export default function AdminTreesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredTrees, setFilteredTrees] = useState(mockTreesData);
 
-  const t = useCallback((key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
+    const translationSet = translations[lang] || translations.en;
+    let entry = translationSet[key];
+    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
+    if (typeof entry === 'function') { return entry(param); }
+    return entry || key.toString();
   }, [language]);
 
   useEffect(() => {
@@ -179,4 +183,3 @@ export default function AdminTreesPage() {
     </div>
   );
 }
-

@@ -1,3 +1,4 @@
+
 import type { FC } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -5,7 +6,9 @@ import type { Tree, HealthStatus } from '@/types/plant';
 import { mockSpecies, TreeImageWithHint } from '@/lib/mockData';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MapPin, Leaf, CalendarDays, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { MapPin, Leaf, CalendarDays, ShieldCheck, AlertTriangle, History } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth'; // For language context
+import { useCallback } from 'react'; // For t function
 
 interface TreeCardProps {
   tree: Tree;
@@ -18,7 +21,60 @@ const healthStatusIcons: Record<HealthStatus, React.ReactNode> = {
   "Unknown": <AlertTriangle className="w-4 h-4 text-gray-500" />,
 };
 
+const translations = {
+  en: {
+    viewDetails: "View Details",
+    plantedOn: "Planted:",
+    currentAgePrefix: "Age:",
+    yearsSuffix: "year(s)",
+    monthsSuffix: "month(s)",
+    lessThanAMonth: "Less than a month",
+    ageUnknown: "Unknown",
+  },
+  fr: {
+    viewDetails: "Voir les Détails",
+    plantedOn: "Planté le:",
+    currentAgePrefix: "Âge :",
+    yearsSuffix: "an(s)",
+    monthsSuffix: "mois",
+    lessThanAMonth: "Moins d'un mois",
+    ageUnknown: "Inconnu",
+  }
+};
+
 const TreeCard: FC<TreeCardProps> = ({ tree }) => {
+  const { language } = useAuth();
+
+  const t = useCallback((key: keyof typeof translations.en) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  }, [language]);
+
+  const calculateAge = useCallback((plantedDateString: string): string => {
+    if (!plantedDateString) return t('ageUnknown');
+    const plantedDate = new Date(plantedDateString);
+    const today = new Date();
+    if (isNaN(plantedDate.getTime())) return t('ageUnknown');
+
+    let ageYears = today.getFullYear() - plantedDate.getFullYear();
+    const monthDiff = today.getMonth() - plantedDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < plantedDate.getDate())) {
+      ageYears--;
+    }
+    if (ageYears < 0) return t('lessThanAMonth');
+    if (ageYears === 0) {
+      let ageMonths = (today.getFullYear() - plantedDate.getFullYear()) * 12;
+      ageMonths -= plantedDate.getMonth();
+      ageMonths += today.getMonth();
+      if (today.getDate() < plantedDate.getDate()) {
+          ageMonths--;
+      }
+      if (ageMonths < 0) ageMonths = 0;
+      return ageMonths <= 0 ? t('lessThanAMonth') : `${ageMonths} ${t('monthsSuffix')}`;
+    }
+    return `${ageYears} ${t('yearsSuffix')}`;
+  }, [t]);
+
   const speciesInfo = mockSpecies.find(s => s.scientificName === tree.species);
   const displayImage = (tree.images && tree.images.length > 0 ? tree.images[0] : speciesInfo?.imageUrl) as TreeImageWithHint | string | undefined;
   const imageAiHint = typeof displayImage === 'object' ? displayImage.dataAiHint : speciesInfo?.commonName.toLowerCase() + ' tree';
@@ -49,9 +105,14 @@ const TreeCard: FC<TreeCardProps> = ({ tree }) => {
           <p className="flex items-center">
             <MapPin className="w-3 h-3 mr-1.5 shrink-0" /> {tree.location.address || `${tree.location.latitude.toFixed(4)}, ${tree.location.longitude.toFixed(4)}`}
           </p>
-          {tree.age && (
+          {tree.plantedAt && (
             <p className="flex items-center">
-              <CalendarDays className="w-3 h-3 mr-1.5 shrink-0" /> Age: {tree.age} years
+              <CalendarDays className="w-3 h-3 mr-1.5 shrink-0" /> {t('plantedOn')} {new Date(tree.plantedAt).toLocaleDateString()}
+            </p>
+          )}
+          {tree.plantedAt && (
+             <p className="flex items-center">
+                <History className="w-3 h-3 mr-1.5 shrink-0" /> {t('currentAgePrefix')} {calculateAge(tree.plantedAt)}
             </p>
           )}
           {tree.healthStatus && (
@@ -64,7 +125,7 @@ const TreeCard: FC<TreeCardProps> = ({ tree }) => {
       </CardContent>
       <CardFooter className="p-4 border-t">
         <Button asChild className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-          <Link href={`/client/trees/${tree.id}`}>View Details</Link>
+          <Link href={`/client/trees/${tree.id}`}>{t('viewDetails')}</Link>
         </Button>
       </CardFooter>
     </Card>
