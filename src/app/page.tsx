@@ -91,11 +91,10 @@ export default function HomePage() {
           <CardContent className="flex justify-center items-center p-4">
             <div className="relative w-full max-w-3xl aspect-[16/9] rounded-lg overflow-hidden bg-muted">
               <Image 
-                src="https://placehold.co/1200x675.png" 
+                src="/images.jfif" 
                 alt="Illustration of a vibrant green ecosystem or landscape" 
                 layout="fill" 
                 objectFit="cover"
-                data-ai-hint="forest canopy" 
               />
                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
                 <Trees className="w-24 h-24 text-white/70" />
