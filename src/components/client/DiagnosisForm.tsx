@@ -11,7 +11,7 @@ import type { DiagnoseTreeHealthOutput } from '@/ai/flows/diagnose-tree-health';
 import { BrainCircuit, Lightbulb, AlertOctagon, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/hooks/useAuth'; // Added
+import { useAuth } from '@/hooks/useAuth';
 
 interface DiagnosisFormProps {
   treeName?: string;
@@ -31,6 +31,7 @@ const translations = {
     potentialProblemsTitle: "Potential Problems:",
     careTipsTitle: "Care Tips:",
     disclaimerText: "Disclaimer: This AI diagnosis is for informational purposes only and should not replace professional arborist advice.",
+    errorMinLength: "Description must be at least 10 characters (excluding leading/trailing spaces).",
   },
   fr: {
     formTitle: "Diagnostic d'Arbre par IA",
@@ -45,11 +46,12 @@ const translations = {
     potentialProblemsTitle: "Problèmes Potentiels :",
     careTipsTitle: "Conseils d'Entretien :",
     disclaimerText: "Avertissement : Ce diagnostic IA est à titre informatif uniquement et ne doit pas remplacer l'avis d'un arboriculteur professionnel.",
+    errorMinLength: "La description doit comporter au moins 10 caractères (sans compter les espaces au début et à la fin).",
   }
 };
 
 const DiagnosisForm: FC<DiagnosisFormProps> = ({ treeName }) => {
-  const { language } = useAuth(); // Added
+  const { language } = useAuth();
   const [description, setDescription] = useState('');
   const [diagnosisResult, setDiagnosisResult] = useState<DiagnoseTreeHealthOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +74,14 @@ const DiagnosisForm: FC<DiagnosisFormProps> = ({ treeName }) => {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    setError(null); // Clear previous errors first
+
+    if (description.trim().length < 10) {
+      setError(t('errorMinLength'));
+      return;
+    }
+
     setIsLoading(true);
-    setError(null);
     setDiagnosisResult(null);
 
     const result = await getTreeDiagnosis({ description });
@@ -103,14 +111,14 @@ const DiagnosisForm: FC<DiagnosisFormProps> = ({ treeName }) => {
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               required
-              minLength={10}
+              minLength={10} // HTML5 minLength still applies to raw value
               className="bg-background"
             />
             <p className="text-xs text-muted-foreground mt-1">
               {t('textareaHelpText')}
             </p>
           </div>
-          <Button type="submit" disabled={isLoading || description.length < 10} className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground">
+          <Button type="submit" disabled={isLoading || description.trim().length < 10} className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground">
             {isLoading ? (
               <>
                 <Sparkles className="mr-2 h-4 w-4 animate-spin" /> {t('submitButtonLoading')}
@@ -167,4 +175,3 @@ const DiagnosisForm: FC<DiagnosisFormProps> = ({ treeName }) => {
 };
 
 export default DiagnosisForm;
-
