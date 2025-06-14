@@ -191,7 +191,7 @@ export default function ClientMessagesPage() {
                   </div>
                   {msg.senderId === user.id && ( 
                      <Avatar className="h-8 w-8 self-start">
-                       <AvatarImage src={user.avatarUrl} alt={user.name || user.email} />
+                       <AvatarImage src={user.avatarUrl || undefined} alt={user.name || user.email} />
                        <AvatarFallback className="bg-accent text-accent-foreground">{userInitial}</AvatarFallback>
                      </Avatar>
                   )}

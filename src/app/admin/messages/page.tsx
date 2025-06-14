@@ -281,7 +281,7 @@ export default function AdminMessagesPage() {
                     onClick={() => handleSelectThread(thread.threadId)}
                   >
                     <Avatar className="h-9 w-9 mr-3">
-                       <AvatarImage src={thread.userAvatar} alt={thread.userName}/>
+                       <AvatarImage src={thread.userAvatar || undefined} alt={thread.userName}/>
                        <AvatarFallback>{thread.userName.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="flex-grow text-left">
@@ -306,7 +306,7 @@ export default function AdminMessagesPage() {
               <CardHeader className="border-b">
                 <CardTitle className="font-headline text-xl flex items-center gap-2">
                     <Avatar className="h-7 w-7">
-                        <AvatarImage src={recipientUserDetails?.avatarUrl} alt={conversationTitle}/>
+                        <AvatarImage src={recipientUserDetails?.avatarUrl || undefined} alt={conversationTitle}/>
                         <AvatarFallback>{conversationTitle.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     {conversationTitle}
@@ -330,7 +330,7 @@ export default function AdminMessagesPage() {
                       >
                         {!isFromAdmin && (
                           <Avatar className="h-8 w-8 self-start">
-                            <AvatarImage src={avatarUrl} alt={senderName} />
+                            <AvatarImage src={avatarUrl || undefined} alt={senderName} />
                             <AvatarFallback className="bg-muted text-muted-foreground">{senderInitial}</AvatarFallback>
                           </Avatar>
                         )}
@@ -349,7 +349,7 @@ export default function AdminMessagesPage() {
                         </div>
                         {isFromAdmin && (
                           <Avatar className="h-8 w-8 self-start">
-                             <AvatarImage src={avatarUrl} alt={senderName} />
+                             <AvatarImage src={avatarUrl || undefined} alt={senderName} />
                              <AvatarFallback className="bg-accent text-accent-foreground">
                                 {adminUser?.name ? adminUser.name.charAt(0).toUpperCase() : <Shield size={16}/>}
                              </AvatarFallback>
