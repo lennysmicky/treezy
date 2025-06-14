@@ -38,7 +38,7 @@ const translations = {
     healthStatusLabel: "Health Status",
     healthStatusPlaceholder: "Select health status",
     locationTitle: "Location",
-    locationDescription: "Click on the map to set location or enter coordinates manually.",
+    locationDescription: "Enter coordinates manually. Address can be auto-filled (feature not implemented).",
     latitudeLabel: "Latitude",
     latitudePlaceholder: "e.g., 40.7128",
     longitudeLabel: "Longitude",
@@ -84,7 +84,7 @@ const translations = {
     healthStatusLabel: "État de Santé",
     healthStatusPlaceholder: "Sélectionner l'état de santé",
     locationTitle: "Emplacement",
-    locationDescription: "Cliquez sur la carte pour définir l'emplacement ou entrez les coordonnées manuellement.",
+    locationDescription: "Entrez les coordonnées manuellement. L'adresse peut être remplie automatiquement (fonctionnalité non implémentée).",
     latitudeLabel: "Latitude",
     latitudePlaceholder: "ex: 40.7128",
     longitudeLabel: "Longitude",
@@ -175,7 +175,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
     },
   });
 
-  const [selectedLocation, setSelectedLocation] = useState<TreeLocation | null>(initialData?.location || null);
+  // const [selectedLocation, setSelectedLocation] = useState<TreeLocation | null>(initialData?.location || null);
   const [internalImages, setInternalImages] = useState<TreeImageType[]>(initialData?.images || []);
 
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -184,32 +184,33 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const watchedLatitude = watch("latitude");
-  const watchedLongitude = watch("longitude");
+  // const watchedLatitude = watch("latitude");
+  // const watchedLongitude = watch("longitude");
 
   useEffect(() => {
     setValue('images', internalImages);
   }, [internalImages, setValue]);
 
-  useEffect(() => {
-    if (selectedLocation) {
-      setValue('latitude', selectedLocation.latitude, { shouldValidate: true });
-      setValue('longitude', selectedLocation.longitude, { shouldValidate: true });
-    }
-  }, [selectedLocation, setValue]);
+  // Location handling logic is simplified as MapComponent is now for display primarily in form
+  // useEffect(() => {
+  //   if (selectedLocation) {
+  //     setValue('latitude', selectedLocation.latitude, { shouldValidate: true });
+  //     setValue('longitude', selectedLocation.longitude, { shouldValidate: true });
+  //   }
+  // }, [selectedLocation, setValue]);
   
-  useEffect(() => {
-    if (selectedLocation?.latitude !== watchedLatitude || selectedLocation?.longitude !== watchedLongitude) {
-      if (typeof watchedLatitude === 'number' && typeof watchedLongitude === 'number' && 
-          !isNaN(watchedLatitude) && !isNaN(watchedLongitude)) {
-        setSelectedLocation({latitude: watchedLatitude, longitude: watchedLongitude});
-      }
-    }
-  }, [watchedLatitude, watchedLongitude, selectedLocation]);
+  // useEffect(() => {
+  //   if (selectedLocation?.latitude !== watchedLatitude || selectedLocation?.longitude !== watchedLongitude) {
+  //     if (typeof watchedLatitude === 'number' && typeof watchedLongitude === 'number' && 
+  //         !isNaN(watchedLatitude) && !isNaN(watchedLongitude)) {
+  //       setSelectedLocation({latitude: watchedLatitude, longitude: watchedLongitude});
+  //     }
+  //   }
+  // }, [watchedLatitude, watchedLongitude, selectedLocation]);
 
-  const handleLocationSelect = (location: { latitude: number; longitude: number }) => {
-    setSelectedLocation(location);
-  };
+  // const handleLocationSelect = (location: { latitude: number; longitude: number }) => {
+  //   setSelectedLocation(location);
+  // };
 
   const handleFileSelect = (file: File | null) => {
     if (file) {
@@ -230,7 +231,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
   };
 
   const handleStartCamera = async () => {
-    setHasCameraPermission(null); // Reset permission state
+    setHasCameraPermission(null); 
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -284,7 +285,6 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
     }
     setCameraStream(null);
     setShowCameraModal(false);
-    // Do not reset hasCameraPermission here, so the Alert stays if permission was denied.
   };
 
   const removeImage = (imageId: string) => {
@@ -307,7 +307,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         [translations.en.errorLonMinMax]: 'errorLonMinMax',
     };
     const key = errorKeyMap[fieldError.message] || fieldError.message as keyof typeof translations.en;
-    return t(key as keyof typeof translations.en); // Cast needed if key might not be in translations
+    return t(key as keyof typeof translations.en); 
   };
 
 
@@ -387,7 +387,6 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
         </CardHeader>
         <CardContent className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
-                {/* Using a label as a button for file input for better styling control */}
                 <Label 
                     htmlFor="tree-image-upload-input"
                     className="cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
@@ -399,7 +398,7 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
                   type="file"
                   accept="image/*"
                   onChange={(e) => handleFileSelect(e.target.files ? e.target.files[0] : null)}
-                  className="sr-only" // Visually hidden, triggered by the label
+                  className="sr-only" 
                 />
                 <Button type="button" variant="outline" onClick={() => setShowCameraModal(true)} className="flex items-center gap-2">
                     <Camera /> {t('takePictureButton')}
@@ -483,12 +482,14 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
             <CardDescription>{t('locationDescription')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <MapComponent 
+          {/* MapComponent for location selection can be added here if a visual selection method is desired in the future */}
+          {/* For now, focusing on manual input as MapComponent primarily shows info */}
+          {/* <MapComponent 
             interactive 
             onLocationSelect={handleLocationSelect} 
             center={ selectedLocation ? {latitude: watchedLatitude, longitude: watchedLongitude} : undefined}
             containerStyle={{ height: '300px', width: '100%' }}
-          />
+          /> */}
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

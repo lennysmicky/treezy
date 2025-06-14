@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import MapComponent from '@/components/common/MapComponent';
+import MapComponent from '@/components/common/MapComponent'; // Still used for location section
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -146,8 +146,8 @@ const translations = {
 
 const getTreeById = async (id: string, userId?: string, isAdmin?: boolean): Promise<Tree | undefined> => {
   await new Promise(resolve => setTimeout(resolve, 300)); 
-  const tree = mockTrees.find(t => t.id === id && (isAdmin || t.userId === userId));
-  return tree ? { ...tree } : undefined; 
+  const treeItem = mockTrees.find(t => t.id === id && (isAdmin || t.userId === userId));
+  return treeItem ? { ...treeItem } : undefined; 
 };
 
 const getSpeciesByName = (name: string): Species | undefined => {
@@ -211,7 +211,7 @@ export default function TreeDetailPage() {
       const updatedNotesForState = [newNote, ...(tree.notes || [])].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setTree(prevTree => prevTree ? { ...prevTree, notes: updatedNotesForState } : null);
 
-      const treeIndex = mockTrees.findIndex(t => t.id === tree.id && (user.isAdmin || t.userId === user.id));
+      const treeIndex = mockTrees.findIndex(tItem => tItem.id === tree.id && (user.isAdmin || tItem.userId === user.id));
       if (treeIndex !== -1) {
         const existingNotes = mockTrees[treeIndex].notes || [];
         mockTrees[treeIndex].notes = [newNote, ...existingNotes].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -411,23 +411,10 @@ export default function TreeDetailPage() {
               )}
             </div>
             <div className="space-y-6">
-              <Card className="shadow-lg">
-                <CardHeader>
-                  <CardTitle className="font-headline flex items-center"><MapPin className="w-5 h-5 mr-2 text-primary"/>{t('locationTitle')}</CardTitle>
-                  {tree.location.address && <CardDescription>{tree.location.address}</CardDescription>}
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm">Lat: {tree.location.latitude.toFixed(6)}, Lon: {tree.location.longitude.toFixed(6)}</p>
-                  <div className="mt-3 rounded-md overflow-hidden">
-                     <MapComponent 
-                        trees={[{...tree.location, id: tree.id, name: tree.name}]} 
-                        center={tree.location} 
-                        zoom={15} 
-                        containerStyle={{ height: '256px', width: '100%' }}
-                      />
-                  </div>
-                </CardContent>
-              </Card>
+              <MapComponent 
+                center={{latitude: tree.location.latitude, longitude: tree.location.longitude, address: tree.location.address, name: tree.name}} 
+                containerStyle={{ minHeight: '300px', width: '100%' }}
+              />
             </div>
           </div>
         </TabsContent>
@@ -494,4 +481,3 @@ export default function TreeDetailPage() {
     </div>
   );
 }
-

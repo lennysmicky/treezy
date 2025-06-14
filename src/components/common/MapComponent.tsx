@@ -1,119 +1,85 @@
+
 'use client';
 
 import type { FC } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPin } from 'lucide-react';
-import Image from 'next/image';
 
 interface TreeLocation {
   latitude: number;
   longitude: number;
-  id: string; // Added id for key prop when mapping trees
+  id: string;
   name?: string;
+  address?: string; // Ajout de l'adresse ici pour l'utiliser
 }
 
 interface MapComponentProps {
   trees?: TreeLocation[];
-  center?: { latitude: number; longitude: number };
-  zoom?: number;
+  center?: { latitude: number; longitude: number; address?: string };
+  zoom?: number; // Moins pertinent maintenant
   interactive?: boolean;
   onLocationSelect?: (location: { latitude: number; longitude: number }) => void;
-  showUserPosition?: boolean;
-  containerStyle?: React.CSSProperties; 
+  showUserPosition?: boolean; // Moins pertinent maintenant
+  containerStyle?: React.CSSProperties;
 }
 
 const MapComponent: FC<MapComponentProps> = ({
   trees,
   center,
-  zoom,
+  zoom, // zoom n'est plus utilisé visuellement
   interactive = false,
   onLocationSelect,
-  showUserPosition = false,
+  showUserPosition, // showUserPosition n'est plus utilisé visuellement
   containerStyle,
 }) => {
-  const defaultCenter = { latitude: 40.7128, longitude: -74.0060 }; 
-  const displayCenter = center || (trees && trees.length > 0 ? trees[0] : defaultCenter);
-  const displayZoom = zoom || (trees && trees.length > 0 ? 12 : 5);
+  const defaultCenter = { latitude: 40.7128, longitude: -74.0060, address: "Default Location" };
+  let displayData: { latitude: number; longitude: number; address?: string; name?: string };
 
-  const handleMapClick = () => {
+  if (center) {
+    displayData = center;
+  } else if (trees && trees.length > 0) {
+    displayData = trees[0];
+  } else {
+    displayData = defaultCenter;
+  }
+
+  const handleInteraction = () => {
     if (interactive && onLocationSelect) {
-      onLocationSelect({ latitude: displayCenter.latitude, longitude: displayCenter.longitude });
+      onLocationSelect({ latitude: displayData.latitude, longitude: displayData.longitude });
     }
   };
 
-  const examplePins = [
-    { x: '20%', y: '30%', color: 'hsl(var(--primary))', title: 'Sample Location 1' },
-    { x: '50%', y: '60%', color: 'hsl(var(--accent))', title: 'Sample Location 2' },
-    { x: '75%', y: '40%', color: 'hsl(var(--secondary))', title: 'Sample Location 3' },
-  ];
-
-  const effectiveStyle = containerStyle || { width: '100%', height: '400px' };
-  
-  const placeholderText = `Placeholder Map\nLat: ${displayCenter.latitude.toFixed(2)}, Lon: ${displayCenter.longitude.toFixed(2)}, Zoom: ${displayZoom}${interactive ? '\nInteractive - Click to set' : ''}`;
-  const encodedPlaceholderText = encodeURIComponent(placeholderText);
-
+  const effectiveStyle = containerStyle || { width: '100%', minHeight: '250px' }; // Ajustement de la hauteur min
 
   return (
     <div style={effectiveStyle} className="overflow-hidden shadow-lg rounded-lg border bg-card">
       <div
-          className="relative w-full h-full bg-muted flex flex-col" 
-          onClick={interactive ? handleMapClick : undefined}
-          role={interactive ? "button" : undefined}
-          tabIndex={interactive ? 0 : undefined}
-          aria-label={interactive ? "Select location on map" : "Map view"}
-        >
-        <CardHeader className="pb-2 z-10 bg-card/80 backdrop-blur-sm rounded-t-lg flex-shrink-0">
+        className="relative w-full h-full flex flex-col p-4"
+        onClick={interactive ? handleInteraction : undefined}
+        role={interactive ? "button" : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        aria-label={interactive ? "Select location" : "Location information"}
+      >
+        <CardHeader className="pb-2 pt-0 px-0">
           <CardTitle className="font-headline flex items-center text-lg">
             <MapPin className="w-5 h-5 mr-2 text-primary" />
-            Map
+            Location Information
           </CardTitle>
           <CardDescription className="text-xs">
-            {interactive ? "Click on the map to select a location or enter coordinates manually below." : "This is a visual placeholder for a map."}
+            {interactive ? "Click the area to use displayed coordinates, or enter manually below." : "Geographic location details."}
           </CardDescription>
         </CardHeader>
-        <div className="relative flex-grow w-full h-full"> 
-            <Image
-              src={`https://placehold.co/800x600.png?text=${encodedPlaceholderText}`}
-              alt="Map placeholder showing coordinates"
-              layout="fill"
-              objectFit="cover"
-              data-ai-hint="world map location"
-              priority
-            />
-            {showUserPosition && !trees?.length && !interactive && ( 
-              <div
-                className="absolute rounded-full w-3 h-3 bg-blue-500 border-2 border-white shadow-md"
-                style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
-                title="Your Approximate Position (Simulated)"
-              ></div>
-            )}
-            {trees && trees.length > 0 && trees.map((tree, index) => ( 
-              <div
-                key={tree.id}
-                className="absolute rounded-full w-2.5 h-2.5 border-2 border-white shadow"
-                style={{
-                  top: `${20 + (index * 15) % 60}%`,
-                  left: `${30 + (index * 10) % 70}%`,
-                  backgroundColor: `hsl(var(--chart-${(index % 5) + 1}))`,
-                  transform: 'translate(-50%, -50%)'
-                }}
-                title={tree.name || `Tree ${tree.id}`}
-              ></div>
-            ))}
-            {!trees?.length && !interactive && !showUserPosition && examplePins.map((pin, index) => ( 
-              <div
-                key={`pin-${index}`}
-                className="absolute rounded-full w-2.5 h-2.5 shadow"
-                style={{
-                  top: pin.y,
-                  left: pin.x,
-                  backgroundColor: pin.color,
-                  transform: 'translate(-50%, -50%)'
-                }}
-                title={pin.title}
-              ></div>
-            ))}
-        </div>
+        <CardContent className="flex-grow flex flex-col items-center justify-center text-center px-0">
+          <MapPin className="w-16 h-16 text-primary opacity-80 my-4" />
+          {displayData.name && <p className="text-lg font-semibold text-foreground">{displayData.name}</p>}
+          {displayData.address && <p className="text-md text-muted-foreground">{displayData.address}</p>}
+          <p className="mt-1 text-sm text-foreground">
+            Lat: {displayData.latitude.toFixed(5)}, Lon: {displayData.longitude.toFixed(5)}
+          </p>
+          {interactive && (
+            <p className="text-xs text-muted-foreground mt-3">(Click to use these coordinates in form)</p>
+          )}
+        </CardContent>
       </div>
     </div>
   );

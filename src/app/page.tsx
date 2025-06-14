@@ -3,10 +3,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import MapComponent from '@/components/common/MapComponent';
+// import MapComponent from '@/components/common/MapComponent'; // No longer used here
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react';
+import { CheckCircle, Leaf, UploadCloud, BrainCircuit, Trees } from 'lucide-react'; // Added Trees icon
 import { useAuth } from '@/hooks/useAuth'; 
 import { useCallback } from 'react';
 
@@ -16,8 +16,8 @@ const translations = {
     welcomeSubtitle: "Your personal digital companion for tracking, understanding, and nurturing the trees around you.",
     signUp: "Sign Up",
     login: "Login",
-    trackVisuallyTitle: "Track Your Trees Visually",
-    trackVisuallyDescription: "Visualize your tree locations on this placeholder map. In a full app, this would be an interactive map.",
+    visualizeEcosystemTitle: "Visualize Your Green Ecosystem", // Changed title
+    visualizeEcosystemDescription: "Understand the spread and diversity of your arboreal collection with rich visual tools and data.", // Changed description
     featureRecordsTitle: "Detailed Tree Records",
     featureRecordsDesc: "Log species, age, health status, and location for every tree you care about.",
     featureUploadsTitle: "Image Uploads & Notes",
@@ -35,8 +35,8 @@ const translations = {
     welcomeSubtitle: "Votre compagnon numérique personnel pour suivre, comprendre et entretenir les arbres qui vous entourent.",
     signUp: "Inscription",
     login: "Connexion",
-    trackVisuallyTitle: "Suivez vos Arbres Visuellement",
-    trackVisuallyDescription: "Visualisez l'emplacement de vos arbres sur cette carte placeholder. Dans une application complète, ce serait une carte interactive.",
+    visualizeEcosystemTitle: "Visualisez Votre Écosystème Vert", // Changed title
+    visualizeEcosystemDescription: "Comprenez la répartition et la diversité de votre collection arboricole grâce à des outils visuels et des données riches.", // Changed description
     featureRecordsTitle: "Dossiers Détaillés des Arbres",
     featureRecordsDesc: "Enregistrez l'espèce, la date de plantation, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
     featureUploadsTitle: "Téléchargements d'Images & Notes",
@@ -83,16 +83,24 @@ export default function HomePage() {
       <section>
         <Card className="shadow-xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-3xl font-semibold">{t('trackVisuallyTitle')}</CardTitle>
+            <CardTitle className="text-3xl font-semibold">{t('visualizeEcosystemTitle')}</CardTitle>
             <CardDescription>
-              {t('trackVisuallyDescription')}
+              {t('visualizeEcosystemDescription')}
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <MapComponent 
-              showUserPosition={true} 
-              containerStyle={{ height: '450px', width: '100%' }} 
-            />
+          <CardContent className="flex justify-center items-center p-4">
+            <div className="relative w-full max-w-3xl aspect-[16/9] rounded-lg overflow-hidden bg-muted">
+              <Image 
+                src="https://placehold.co/1200x675.png" // Example: 16:9 aspect ratio
+                alt="Illustration of a vibrant green ecosystem or landscape" 
+                layout="fill" 
+                objectFit="cover"
+                data-ai-hint="landscape illustration" 
+              />
+               <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                <Trees className="w-24 h-24 text-white/70" />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </section>
