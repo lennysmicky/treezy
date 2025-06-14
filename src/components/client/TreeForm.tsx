@@ -5,29 +5,134 @@ import type { FC } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import type { Tree, Species, Location as TreeLocation } from '@/types/plant';
-import { HealthStatus } from '@/types/plant'; // Added import for HealthStatus
+import type { Tree, Species, Location as TreeLocation, TreeImage as TreeImageType } from '@/types/plant';
+import { HealthStatus } from '@/types/plant';
 import { mockSpecies } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-// Revert to static import for MapComponent
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import MapComponent from '@/components/common/MapComponent';
-import { useEffect, useState } from 'react';
-// Skeleton might not be needed if MapComponent placeholder doesn't use it for loading state
+import { useEffect, useState, useRef, useCallback } from 'react';
+import ImageUpload from '@/components/client/ImageUpload';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import { UploadCloud, Camera, ImageIcon, Trash2, VideoOff, CheckCircle } from 'lucide-react';
+import Image from 'next/image';
+
+const translations = {
+  en: {
+    basicInfoTitle: "Basic Information",
+    treeNameLabel: "Tree Name",
+    treeNamePlaceholder: "e.g., Old Oaky, Backyard Apple",
+    speciesLabel: "Species",
+    speciesPlaceholder: "Select species",
+    otherSpeciesOption: "Other (Specify if not listed)",
+    ageLabel: "Age (Years)",
+    agePlaceholder: "e.g., 15",
+    descriptionLabel: "Description",
+    descriptionPlaceholder: "Notes about the tree, its history, or appearance.",
+    healthStatusLabel: "Health Status",
+    healthStatusPlaceholder: "Select health status",
+    locationTitle: "Location",
+    locationDescription: "Click on the map to set location or enter coordinates manually.",
+    latitudeLabel: "Latitude",
+    latitudePlaceholder: "e.g., 40.7128",
+    longitudeLabel: "Longitude",
+    longitudePlaceholder: "e.g., -74.0060",
+    addressLabel: "Address (Optional)",
+    addressPlaceholder: "e.g., 123 Main St, Anytown",
+    manageImagesTitle: "Manage Tree Images",
+    uploadImageButton: "Upload Image",
+    takePictureButton: "Take Photo with Camera",
+    currentImagesSubtitle: "Current Images:",
+    noImagesYet: "No images added yet.",
+    removeImageLabel: "Remove image",
+    cameraModalTitle: "Take a Photo",
+    startCameraButton: "Start Camera",
+    captureButton: "Capture Photo",
+    closeButton: "Close",
+    cameraPreviewTitle: "Camera Preview",
+    noCameraPermissionTitle: "Camera Access Denied",
+    noCameraPermissionDescription: "Please enable camera permissions in your browser settings to use this feature.",
+    cameraErrorTitle: "Camera Error",
+    cameraErrorDescription: "Could not access the camera. Please ensure it's not in use by another application.",
+    imageAddedToast: "Image added to form.",
+    imageRemovedToast: "Image removed from form.",
+    savingText: "Saving...",
+    errorNameMin: "Name must be at least 3 characters",
+    errorSpeciesRequired: "Species is required",
+    errorAgeMin: "Age cannot be negative",
+    errorLatMinMax: "Latitude must be between -90 and 90",
+    errorLonMinMax: "Longitude must be between -180 and 180",
+  },
+  fr: {
+    basicInfoTitle: "Informations de Base",
+    treeNameLabel: "Nom de l'arbre",
+    treeNamePlaceholder: "ex: Vieux Chêne, Pommier du Jardin",
+    speciesLabel: "Espèce",
+    speciesPlaceholder: "Sélectionner une espèce",
+    otherSpeciesOption: "Autre (Spécifier si non listé)",
+    ageLabel: "Âge (Années)",
+    agePlaceholder: "ex: 15",
+    descriptionLabel: "Description",
+    descriptionPlaceholder: "Notes sur l'arbre, son histoire, ou son apparence.",
+    healthStatusLabel: "État de Santé",
+    healthStatusPlaceholder: "Sélectionner l'état de santé",
+    locationTitle: "Emplacement",
+    locationDescription: "Cliquez sur la carte pour définir l'emplacement ou entrez les coordonnées manuellement.",
+    latitudeLabel: "Latitude",
+    latitudePlaceholder: "ex: 40.7128",
+    longitudeLabel: "Longitude",
+    longitudePlaceholder: "ex: -74.0060",
+    addressLabel: "Adresse (Optionnel)",
+    addressPlaceholder: "ex: 123 Rue Principale, Quelqueville",
+    manageImagesTitle: "Gérer les Images de l'Arbre",
+    uploadImageButton: "Télécharger une Image",
+    takePictureButton: "Prendre une Photo",
+    currentImagesSubtitle: "Images Actuelles :",
+    noImagesYet: "Aucune image ajoutée pour l'instant.",
+    removeImageLabel: "Supprimer l'image",
+    cameraModalTitle: "Prendre une Photo",
+    startCameraButton: "Démarrer la Caméra",
+    captureButton: "Capturer la Photo",
+    closeButton: "Fermer",
+    cameraPreviewTitle: "Aperçu Caméra",
+    noCameraPermissionTitle: "Accès Caméra Refusé",
+    noCameraPermissionDescription: "Veuillez activer les permissions de la caméra dans les paramètres de votre navigateur pour utiliser cette fonctionnalité.",
+    cameraErrorTitle: "Erreur Caméra",
+    cameraErrorDescription: "Impossible d'accéder à la caméra. Assurez-vous qu'elle n'est pas utilisée par une autre application.",
+    imageAddedToast: "Image ajoutée au formulaire.",
+    imageRemovedToast: "Image supprimée du formulaire.",
+    savingText: "Enregistrement...",
+    errorNameMin: "Le nom doit comporter au moins 3 caractères",
+    errorSpeciesRequired: "L'espèce est requise",
+    errorAgeMin: "L'âge ne peut pas être négatif",
+    errorLatMinMax: "La latitude doit être entre -90 et 90",
+    errorLonMinMax: "La longitude doit être entre -180 et 180",
+  }
+};
 
 const treeFormSchema = z.object({
-  name: z.string().min(3, 'Name must be at least 3 characters'),
-  species: z.string().min(1, 'Species is required'),
-  age: z.coerce.number().min(0, 'Age cannot be negative').optional(),
+  name: z.string().min(3, { message: translations.en.errorNameMin }), // Default to EN for schema, UI will use detected lang
+  species: z.string().min(1, { message: translations.en.errorSpeciesRequired }),
+  age: z.coerce.number().min(0, { message: translations.en.errorAgeMin }).optional(),
   description: z.string().optional(),
   healthStatus: z.nativeEnum(HealthStatus).optional(),
-  latitude: z.coerce.number().min(-90).max(90),
-  longitude: z.coerce.number().min(-180).max(180),
+  latitude: z.coerce.number().min(-90, { message: translations.en.errorLatMinMax }).max(90, { message: translations.en.errorLatMinMax }),
+  longitude: z.coerce.number().min(-180, { message: translations.en.errorLonMinMax }).max(180, { message: translations.en.errorLonMinMax }),
   address: z.string().optional(),
+  images: z.array(z.object({
+    id: z.string(),
+    url: z.string(),
+    caption: z.string().optional(),
+    uploadedAt: z.string(),
+    dataAiHint: z.string().optional(),
+  })).optional(),
 });
 
 export type TreeFormData = z.infer<typeof treeFormSchema>;
@@ -39,8 +144,16 @@ interface TreeFormProps {
   submitButtonText?: string;
 }
 
-const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitButtonText = "Save Tree" }) => {
-  const { register, handleSubmit, control, formState: { errors }, setValue, watch } = useForm<TreeFormData>({
+const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitButtonText }) => {
+  const { language } = useAuth();
+  const { toast } = useToast();
+
+  const t = useCallback((key: keyof typeof translations.en) => {
+    const lang = language as 'en' | 'fr';
+    return translations[lang]?.[key] || translations.en[key];
+  }, [language]);
+  
+  const { register, handleSubmit, control, formState: { errors }, setValue, watch, getValues } = useForm<TreeFormData>({
     resolver: zodResolver(treeFormSchema),
     defaultValues: {
       name: initialData?.name || '',
@@ -51,26 +164,34 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
       latitude: initialData?.location?.latitude || 0,
       longitude: initialData?.location?.longitude || 0,
       address: initialData?.location?.address || '',
+      images: initialData?.images || [],
     },
   });
 
   const [selectedLocation, setSelectedLocation] = useState<TreeLocation | null>(initialData?.location || null);
-  
+  const [internalImages, setInternalImages] = useState<TreeImageType[]>(initialData?.images || []);
+
+  const [showCameraModal, setShowCameraModal] = useState(false);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
   const watchedLatitude = watch("latitude");
   const watchedLongitude = watch("longitude");
 
   useEffect(() => {
-    // When selectedLocation changes (e.g. from map click), update form values
+    setValue('images', internalImages);
+  }, [internalImages, setValue]);
+
+  useEffect(() => {
     if (selectedLocation) {
       setValue('latitude', selectedLocation.latitude, { shouldValidate: true });
       setValue('longitude', selectedLocation.longitude, { shouldValidate: true });
-      // Address is manually entered or could be reverse-geocoded if that feature were added
     }
   }, [selectedLocation, setValue]);
   
   useEffect(() => {
-    // When form values for lat/lng change (e.g. manual input), update selectedLocation for map centering
-    // But only if they are different from the current selectedLocation to avoid loops
     if (selectedLocation?.latitude !== watchedLatitude || selectedLocation?.longitude !== watchedLongitude) {
       if (typeof watchedLatitude === 'number' && typeof watchedLongitude === 'number' && 
           !isNaN(watchedLatitude) && !isNaN(watchedLongitude)) {
@@ -79,31 +200,135 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
     }
   }, [watchedLatitude, watchedLongitude, selectedLocation]);
 
-
   const handleLocationSelect = (location: { latitude: number; longitude: number }) => {
     setSelectedLocation(location);
   };
 
+  const handleFileSelect = (file: File | null) => {
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const newImage: TreeImageType = {
+          id: `file-${Date.now()}`,
+          url: reader.result as string,
+          caption: file.name,
+          uploadedAt: new Date().toISOString(),
+          dataAiHint: 'uploaded tree',
+        };
+        setInternalImages(prev => [...prev, newImage]);
+        toast({ title: t('imageAddedToast') });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleStartCamera = async () => {
+    setHasCameraPermission(null);
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setCameraStream(stream);
+        setHasCameraPermission(true);
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: t('cameraErrorTitle'),
+          description: (error as Error).name === 'NotAllowedError' ? t('noCameraPermissionDescription') : t('cameraErrorDescription'),
+        });
+      }
+    } else {
+        setHasCameraPermission(false);
+         toast({
+          variant: 'destructive',
+          title: t('cameraErrorTitle'),
+          description: "Camera API not supported in this browser.",
+        });
+    }
+  };
+
+  const handleCapturePhoto = () => {
+    if (videoRef.current && canvasRef.current && cameraStream) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/png');
+        const newImage: TreeImageType = {
+          id: `cam-${Date.now()}`,
+          url: dataUrl,
+          caption: `Photo from camera ${new Date().toLocaleTimeString()}`,
+          uploadedAt: new Date().toISOString(),
+          dataAiHint: 'camera tree',
+        };
+        setInternalImages(prev => [...prev, newImage]);
+        toast({ title: t('imageAddedToast') });
+        handleCloseCamera();
+      }
+    }
+  };
+
+  const handleCloseCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+    }
+    setCameraStream(null);
+    setShowCameraModal(false);
+    setHasCameraPermission(null);
+  };
+
+  const removeImage = (imageId: string) => {
+    setInternalImages(prev => prev.filter(img => img.id !== imageId));
+    toast({ title: t('imageRemovedToast') });
+  };
+  
+  const processSubmit = (data: TreeFormData) => {
+    onSubmit({...data, images: internalImages});
+  };
+  
+  // Dynamic error messages based on language
+  const getErrorMessage = (fieldError: any) => {
+    if (!fieldError || !fieldError.message) return undefined;
+    // For Zod, the message is directly available. We map default EN messages from schema to current language.
+    const errorKeyMap: Record<string, keyof typeof translations.en> = {
+        [translations.en.errorNameMin]: 'errorNameMin',
+        [translations.en.errorSpeciesRequired]: 'errorSpeciesRequired',
+        [translations.en.errorAgeMin]: 'errorAgeMin',
+        [translations.en.errorLatMinMax]: 'errorLatMinMax', // Used for both min and max
+        [translations.en.errorLonMinMax]: 'errorLonMinMax', // Used for both min and max
+    };
+    const key = errorKeyMap[fieldError.message];
+    return key ? t(key) : fieldError.message;
+  };
+
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(processSubmit)} className="space-y-6">
       <Card>
-        <CardHeader><CardTitle className="font-headline">Basic Information</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="font-headline">{t('basicInfoTitle')}</CardTitle></CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label htmlFor="name">Tree Name</Label>
-            <Input id="name" {...register('name')} placeholder="e.g., Old Oaky, Backyard Apple" />
-            {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+            <Label htmlFor="name">{t('treeNameLabel')}</Label>
+            <Input id="name" {...register('name')} placeholder={t('treeNamePlaceholder')} />
+            {errors.name && <p className="text-sm text-destructive">{getErrorMessage(errors.name)}</p>}
           </div>
 
           <div>
-            <Label htmlFor="species">Species</Label>
+            <Label htmlFor="species">{t('speciesLabel')}</Label>
             <Controller
               name="species"
               control={control}
               render={({ field }) => (
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select species" />
+                    <SelectValue placeholder={t('speciesPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {mockSpecies.map((s: Species) => (
@@ -111,35 +336,35 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
                         {s.commonName} ({s.scientificName})
                       </SelectItem>
                     ))}
-                    <SelectItem value="Other">Other (Specify if not listed)</SelectItem>
+                    <SelectItem value="Other">{t('otherSpeciesOption')}</SelectItem>
                   </SelectContent>
                 </Select>
               )}
             />
-            {errors.species && <p className="text-sm text-destructive">{errors.species.message}</p>}
+            {errors.species && <p className="text-sm text-destructive">{getErrorMessage(errors.species)}</p>}
           </div>
 
           <div>
-            <Label htmlFor="age">Age (Years)</Label>
-            <Input id="age" type="number" {...register('age')} placeholder="e.g., 15" />
-            {errors.age && <p className="text-sm text-destructive">{errors.age.message}</p>}
+            <Label htmlFor="age">{t('ageLabel')}</Label>
+            <Input id="age" type="number" {...register('age')} placeholder={t('agePlaceholder')} />
+            {errors.age && <p className="text-sm text-destructive">{getErrorMessage(errors.age)}</p>}
           </div>
 
           <div>
-            <Label htmlFor="description">Description</Label>
-            <Textarea id="description" {...register('description')} placeholder="Notes about the tree, its history, or appearance." />
-            {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
+            <Label htmlFor="description">{t('descriptionLabel')}</Label>
+            <Textarea id="description" {...register('description')} placeholder={t('descriptionPlaceholder')} />
+            {errors.description && <p className="text-sm text-destructive">{getErrorMessage(errors.description)}</p>}
           </div>
 
           <div>
-            <Label htmlFor="healthStatus">Health Status</Label>
+            <Label htmlFor="healthStatus">{t('healthStatusLabel')}</Label>
             <Controller
               name="healthStatus"
               control={control}
               render={({ field }) => (
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select health status" />
+                    <SelectValue placeholder={t('healthStatusPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {Object.values(HealthStatus).map(status => (
@@ -149,48 +374,132 @@ const TreeForm: FC<TreeFormProps> = ({ onSubmit, initialData, isLoading, submitB
                 </Select>
               )}
             />
-            {errors.healthStatus && <p className="text-sm text-destructive">{errors.healthStatus.message}</p>}
+            {errors.healthStatus && <p className="text-sm text-destructive">{getErrorMessage(errors.healthStatus)}</p>}
           </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="font-headline">Location</CardTitle></CardHeader>
+        <CardHeader>
+            <CardTitle className="font-headline">{t('manageImagesTitle')}</CardTitle>
+        </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">Click on the map to set location or enter coordinates manually.</p>
-          {/* MapComponent uses default width/height from its own definition if containerStyle not provided */}
+            <div className="flex flex-col sm:flex-row gap-3">
+                <ImageUpload onImageSelect={handleFileSelect} currentImageUrl={undefined} /> 
+                <Button type="button" variant="outline" onClick={() => setShowCameraModal(true)} className="flex items-center gap-2">
+                    <Camera /> {t('takePictureButton')}
+                </Button>
+            </div>
+            {internalImages.length > 0 && (
+            <div className="space-y-3 pt-4 border-t mt-4">
+              <h3 className="text-md font-medium">{t('currentImagesSubtitle')}</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {internalImages.map(img => (
+                  <div key={img.id} className="relative group aspect-square border rounded-md overflow-hidden bg-muted">
+                    <Image src={img.url} alt={img.caption || 'Tree image'} layout="fill" objectFit="cover" data-ai-hint={img.dataAiHint || 'tree form image'}/>
+                    <Button 
+                      variant="destructive" 
+                      size="icon" 
+                      type="button"
+                      className="absolute top-1 right-1 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => removeImage(img.id)}
+                      aria-label={t('removeImageLabel')}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    {img.caption && <p className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs p-1 truncate" title={img.caption}>{img.caption}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+           {internalImages.length === 0 && <p className="text-sm text-muted-foreground mt-2">{t('noImagesYet')}</p>}
+        </CardContent>
+      </Card>
+      
+      <canvas ref={canvasRef} style={{ display: 'none' }} />
+
+      <Dialog open={showCameraModal} onOpenChange={(isOpen) => { if (!isOpen) handleCloseCamera(); else setShowCameraModal(true);}}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle className="font-headline">{t('cameraModalTitle')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {hasCameraPermission === false && (
+              <Alert variant="destructive">
+                <VideoOff className="h-4 w-4" />
+                <AlertTitle>{t('noCameraPermissionTitle')}</AlertTitle>
+                <AlertDescription>{t('noCameraPermissionDescription')}</AlertDescription>
+              </Alert>
+            )}
+            {(!cameraStream && hasCameraPermission !== false) && (
+                 <Button onClick={handleStartCamera} className="w-full" disabled={hasCameraPermission === null && !cameraStream}>
+                    <Camera className="mr-2"/> {t('startCameraButton')}
+                </Button>
+            )}
+            {(cameraStream && hasCameraPermission === true) && (
+              <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
+                <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+              </div>
+            )}
+             {hasCameraPermission === null && !cameraStream && <p className="text-sm text-muted-foreground text-center">{t('startCameraButton')} to preview.</p>}
+          </div>
+          <DialogFooter className="sm:justify-between gap-2 mt-2">
+            <DialogClose asChild>
+                <Button type="button" variant="outline" onClick={handleCloseCamera}>
+                  {t('closeButton')}
+                </Button>
+            </DialogClose>
+            {cameraStream && (
+              <Button type="button" onClick={handleCapturePhoto} className="bg-primary hover:bg-primary/90 text-primary-foreground">
+                <CheckCircle className="mr-2"/>{t('captureButton')}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
+      <Card>
+        <CardHeader>
+            <CardTitle className="font-headline">{t('locationTitle')}</CardTitle>
+            <CardDescription>{t('locationDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <MapComponent 
             interactive 
             onLocationSelect={handleLocationSelect} 
             center={ selectedLocation ? {latitude: watchedLatitude, longitude: watchedLongitude} : undefined}
-            containerStyle={{ height: '300px', width: '100%' }} // Provide explicit style for TreeForm
+            containerStyle={{ height: '300px', width: '100%' }}
           />
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="latitude">Latitude</Label>
-              <Input id="latitude" type="number" step="any" {...register('latitude')} placeholder="e.g., 40.7128" />
-              {errors.latitude && <p className="text-sm text-destructive">{errors.latitude.message}</p>}
+              <Label htmlFor="latitude">{t('latitudeLabel')}</Label>
+              <Input id="latitude" type="number" step="any" {...register('latitude')} placeholder={t('latitudePlaceholder')} />
+              {errors.latitude && <p className="text-sm text-destructive">{getErrorMessage(errors.latitude)}</p>}
             </div>
             <div>
-              <Label htmlFor="longitude">Longitude</Label>
-              <Input id="longitude" type="number" step="any" {...register('longitude')} placeholder="e.g., -74.0060" />
-              {errors.longitude && <p className="text-sm text-destructive">{errors.longitude.message}</p>}
+              <Label htmlFor="longitude">{t('longitudeLabel')}</Label>
+              <Input id="longitude" type="number" step="any" {...register('longitude')} placeholder={t('longitudePlaceholder')} />
+              {errors.longitude && <p className="text-sm text-destructive">{getErrorMessage(errors.longitude)}</p>}
             </div>
           </div>
           <div>
-            <Label htmlFor="address">Address (Optional)</Label>
-            <Input id="address" {...register('address')} placeholder="e.g., 123 Main St, Anytown" />
-            {errors.address && <p className="text-sm text-destructive">{errors.address.message}</p>}
+            <Label htmlFor="address">{t('addressLabel')}</Label>
+            <Input id="address" {...register('address')} placeholder={t('addressPlaceholder')} />
+            {errors.address && <p className="text-sm text-destructive">{getErrorMessage(errors.address)}</p>}
           </div>
         </CardContent>
       </Card>
 
       <Button type="submit" disabled={isLoading} className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground">
-        {isLoading ? 'Saving...' : submitButtonText}
+        {isLoading ? t('savingText') : (submitButtonText || (language === 'fr' ? "Sauvegarder l'Arbre" : "Save Tree"))}
       </Button>
     </form>
   );
 };
 
 export default TreeForm;
+
+    

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useCallback } from 'react'; // Added useCallback
+import { useState, useCallback } from 'react';
 import TreeForm, { type TreeFormData } from '@/components/client/TreeForm';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
@@ -18,7 +18,7 @@ const translations = {
     loginButton: "Login",
     backToTreesSr: "Back to Trees",
     pageTitle: "Add a New Tree",
-    pageDescription: "Fill in the details below to add a new tree to your collection. Use the map to pinpoint its location or enter coordinates manually.",
+    pageDescription: "Fill in the details below to add a new tree to your collection. Use the map to pinpoint its location or enter coordinates manually. You can also upload images or take a photo with your camera.",
     errorMustBeLoggedIn: "You must be logged in to add a tree.",
     treeAddedSuccess: (name: string) => `${name} has been successfully added to your collection.`,
     treeAddedTitle: "Tree Added!",
@@ -31,7 +31,7 @@ const translations = {
     loginButton: "Connexion",
     backToTreesSr: "Retour aux Arbres",
     pageTitle: "Ajouter un Nouvel Arbre",
-    pageDescription: "Remplissez les détails ci-dessous pour ajouter un nouvel arbre à votre collection. Utilisez la carte pour indiquer son emplacement ou entrez les coordonnées manuellement.",
+    pageDescription: "Remplissez les détails ci-dessous pour ajouter un nouvel arbre à votre collection. Utilisez la carte pour indiquer son emplacement ou entrez les coordonnées manuellement. Vous pouvez également télécharger des images ou prendre une photo avec votre appareil photo.",
     errorMustBeLoggedIn: "Vous devez être connecté pour ajouter un arbre.",
     treeAddedSuccess: (name: string) => `${name} a été ajouté avec succès à votre collection.`,
     treeAddedTitle: "Arbre Ajouté !",
@@ -59,7 +59,7 @@ async function saveTree(treeData: TreeFormData, userId: string) {
     },
     description: treeData.description,
     healthStatus: treeData.healthStatus,
-    images: [], 
+    images: treeData.images || [], 
     notes: [],   
     userId: userId,
     plantedAt: new Date().toISOString(), 
@@ -67,13 +67,13 @@ async function saveTree(treeData: TreeFormData, userId: string) {
   };
 
   mockTrees.push(newTree);
-  console.log("Tree added to mockTrees, current count:", mockTrees.length);
+  console.log("Tree added to mockTrees, current count:", mockTrees.length, newTree);
 
   return { success: true, treeId: newTreeId };
 }
 
 export default function AddTreePage() {
-  const { user, language } = useAuth(); // Added language
+  const { user, language } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -128,7 +128,13 @@ export default function AddTreePage() {
       <p className="text-muted-foreground">
         {t('pageDescription')}
       </p>
-      <TreeForm onSubmit={handleSubmit} isLoading={isLoading} submitButtonText={t('addTreeButtonText')} />
+      <TreeForm 
+        onSubmit={handleSubmit} 
+        isLoading={isLoading} 
+        submitButtonText={t('addTreeButtonText')} 
+      />
     </div>
   );
 }
+
+    
