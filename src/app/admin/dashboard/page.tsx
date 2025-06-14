@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Users, TreePine, ListChecks, BarChart3, MailWarning, MessageCircle } from 'lucide-react'; 
 import { mockReactivationRequests, mockUserMessages } from '@/lib/mockData'; 
 import React, { useCallback } from 'react'; 
+import { Badge } from '@/components/ui/badge';
 
 
 const translations = {
@@ -180,12 +181,46 @@ export default function AdminDashboardPage() {
              <CardDescription>{t('quickLinksDescription')}</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4">
-            <Button variant="outline" asChild><Link href="/admin/users">{t('manageUsersButton')}</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/trees">{t('manageTreesButton')}</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/species">{t('manageSpeciesButton')}</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/species/add">{t('addNewSpeciesButton')}</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/reactivation-requests">{t('manageReactivationRequestsButton')}</Link></Button>
-            <Button variant="outline" asChild><Link href="/admin/messages">{t('manageMessagesButton')}</Link></Button> 
+            <Button variant="outline" asChild>
+              <Link href="/admin/users" className="flex items-center justify-center w-full">
+                <span>{t('manageUsersButton')}</span>
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/trees" className="flex items-center justify-center w-full">
+                <span>{t('manageTreesButton')}</span>
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/species" className="flex items-center justify-center w-full">
+                <span>{t('manageSpeciesButton')}</span>
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/species/add" className="flex items-center justify-center w-full">
+                <span>{t('addNewSpeciesButton')}</span>
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/reactivation-requests" className="flex items-center justify-center w-full">
+                <span>{t('manageReactivationRequestsButton')}</span>
+                {pendingReactivationCount > 0 && (
+                  <Badge variant="destructive" className="ml-2 px-1.5 py-0.5 text-xs h-5 leading-none">
+                    {pendingReactivationCount}
+                  </Badge>
+                )}
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/admin/messages" className="flex items-center justify-center w-full">
+                <span>{t('manageMessagesButton')}</span>
+                {unreadMessagesCount > 0 && (
+                  <Badge variant="destructive" className="ml-2 px-1.5 py-0.5 text-xs h-5 leading-none">
+                    {unreadMessagesCount}
+                  </Badge>
+                )}
+              </Link>
+            </Button> 
           </CardContent>
         </Card>
       </div>
