@@ -89,18 +89,15 @@ export default function HomePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center items-center p-4">
-            <div className="relative w-full max-w-3xl aspect-[16/9] rounded-lg overflow-hidden bg-muted">
+            <div className="relative w-full max-w-3xl aspect-[16/9] rounded-lg overflow-hidden">
               <Image 
                 src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSTJ48wfyCrgAckVJ59QRgcxqXTN6E2lRR0I6z7v2TUFYvvPRY30s6YI2yYdCxXFaZbDg4&usqp=CAU" 
                 alt="Illustration of a vibrant green ecosystem or landscape" 
                 layout="fill" 
-                objectFit="contain" 
+                objectFit="cover"
                 data-ai-hint="forest ecosystem"
                 priority={true}
               />
-               <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                <Trees className="w-24 h-24 text-white/70" />
-              </div>
             </div>
           </CardContent>
         </Card>
