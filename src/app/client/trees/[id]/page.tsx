@@ -9,14 +9,18 @@ import MapComponent from '@/components/common/MapComponent';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { mockTrees, mockSpecies, TreeImageWithHint } from '@/lib/mockData';
-import type { Tree, Species, TreeNote, TreeImage as TreeImageType } from '@/types/plant';
+import { mockTrees, mockSpecies, TreeImageWithHint, mockReports } from '@/lib/mockData';
+import type { Tree, Species, TreeNote, TreeImage as TreeImageType, Report } from '@/types/plant';
 import { useAuth } from '@/hooks/useAuth';
 import NotesSection from '@/components/client/NotesSection';
 import DiagnosisForm from '@/components/client/DiagnosisForm';
-import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit, History } from 'lucide-react';
+import { ArrowLeft, Edit3, MapPin, Leaf, CalendarDays, Info, ShieldCheck, AlertTriangle, Camera, MessageSquareText, BrainCircuit, History, AlertCircle } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+
 
 const translations = {
   en: {
@@ -61,6 +65,22 @@ const translations = {
     sunlightCareTip: "Sunlight:",
     soilCareTip: "Soil:",
     pruningCareTip: "Pruning:",
+    reportProblemButton: "Report Problem",
+    reportFormTitle: "Report a Problem with the Tree",
+    reportFormDescription: "Please describe the issue you've observed with this tree.",
+    reasonLabel: "Reason for report",
+    reasonPlaceholder: "Describe the problem here...",
+    submitReportButton: "Submit Report",
+    reportSubmittedToastTitle: "Report Submitted",
+    reportSubmittedToastDescription: "Your report has been sent to the administration.",
+    reportErrorToastTitle: "Report Error",
+    reportErrorToastDescription: "Could not submit report. Please try again.",
+    addNoteButtonText: "Add Note",
+    cancelButton: "Cancel",
+    saveButton: "Save Note",
+    writeNotePlaceholder: "Write your observation here...",
+    noNotesYet: "No notes yet. Click 'Add Note' to start.",
+    firstNotePrompt: "Enter your first note above.",
   },
   fr: {
     loadingDetails: "Chargement des détails de l'arbre...",
@@ -104,6 +124,22 @@ const translations = {
     sunlightCareTip: "Ensoleillement :",
     soilCareTip: "Sol :",
     pruningCareTip: "Taille :",
+    reportProblemButton: "Signaler un problème",
+    reportFormTitle: "Signaler un Problème avec l'Arbre",
+    reportFormDescription: "Veuillez décrire le problème que vous avez observé avec cet arbre.",
+    reasonLabel: "Raison du signalement",
+    reasonPlaceholder: "Décrivez le problème ici...",
+    submitReportButton: "Envoyer le Signalement",
+    reportSubmittedToastTitle: "Signalement Envoyé",
+    reportSubmittedToastDescription: "Votre signalement a été envoyé à l'administration.",
+    reportErrorToastTitle: "Erreur de Signalement",
+    reportErrorToastDescription: "Impossible d'envoyer le signalement. Veuillez réessayer.",
+    addNoteButtonText: "Ajouter une Note",
+    cancelButton: "Annuler",
+    saveButton: "Enregistrer la Note",
+    writeNotePlaceholder: "Écrivez votre observation ici...",
+    noNotesYet: "Aucune note pour l'instant. Cliquez sur 'Ajouter une Note' pour commencer.",
+    firstNotePrompt: "Entrez votre première note ci-dessus.",
   }
 };
 
@@ -126,6 +162,8 @@ export default function TreeDetailPage() {
   const [speciesInfo, setSpeciesInfo] = useState<Species | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const [reportReason, setReportReason] = useState('');
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   const treeId = typeof params.id === 'string' ? params.id : undefined;
 
@@ -214,6 +252,26 @@ export default function TreeDetailPage() {
     return `${ageYears} ${t('yearsSuffix')}`;
   }, [t]);
 
+  const handleSubmitReport = () => {
+    if (!tree || !user || !reportReason.trim()) {
+      toast({ title: t('reportErrorToastTitle'), description: "Reason cannot be empty.", variant: "destructive"});
+      return;
+    }
+    const newReport: Report = {
+      id: `report-${Date.now().toString()}`,
+      treeId: tree.id,
+      treeName: tree.name,
+      reportedByUserId: user.id,
+      reason: reportReason.trim(),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    mockReports.push(newReport);
+    toast({ title: t('reportSubmittedToastTitle'), description: t('reportSubmittedToastDescription') });
+    setReportReason('');
+    setIsReportModalOpen(false);
+  };
+
 
   if (isLoading || authLoading) {
     return <div className="text-center py-10">{t('loadingDetails')}</div>;
@@ -260,11 +318,48 @@ export default function TreeDetailPage() {
             </Button>
             <h1 className="text-4xl font-bold font-headline">{tree.name}</h1>
         </div>
-        <Button asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
-          <Link href={`/client/trees/${tree.id}/edit`} className="flex items-center gap-2">
-            <Edit3 size={18} /> {t('editTreeButton')}
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive flex items-center gap-2">
+                <AlertCircle size={18} /> {t('reportProblemButton')}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t('reportFormTitle')}</DialogTitle>
+                <DialogDescription>
+                  {t('reportFormDescription')} ({tree.name})
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="report-reason" className="text-right col-span-1">
+                    {t('reasonLabel')}
+                  </Label>
+                  <Textarea
+                    id="report-reason"
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    placeholder={t('reasonPlaceholder')}
+                    className="col-span-3"
+                    rows={4}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild><Button variant="ghost">{t('cancelButton')}</Button></DialogClose>
+                <Button onClick={handleSubmitReport} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">{t('submitReportButton')}</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Button asChild className="bg-accent hover:bg-accent/90 text-accent-foreground">
+            <Link href={`/client/trees/${tree.id}/edit`} className="flex items-center gap-2">
+              <Edit3 size={18} /> {t('editTreeButton')}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
@@ -383,12 +478,12 @@ export default function TreeDetailPage() {
             onAddNote={handleAddNote} 
             title={t('notesTitle')} 
             description={t('notesDescription')}
-            addNoteButtonText={t('addNoteButtonText', 'Add Note')} 
-            cancelButtonText={t('cancelButton', 'Cancel')} 
-            saveNoteButtonText={t('saveButton', 'Save Note')} 
-            placeholderText={t('writeNotePlaceholder', 'Write your observation here...')} 
-            noNotesYetText={t('noNotesYet', "No notes yet. Click 'Add Note' to start.")} 
-            firstNotePrompt={t('firstNotePrompt', 'Enter your first note above.')} 
+            addNoteButtonText={t('addNoteButtonText')} 
+            cancelButtonText={t('cancelButton')} 
+            saveNoteButtonText={t('saveButton')} 
+            placeholderText={t('writeNotePlaceholder')} 
+            noNotesYetText={t('noNotesYet')} 
+            firstNotePrompt={t('firstNotePrompt')} 
             />
         </TabsContent>
 
@@ -399,3 +494,4 @@ export default function TreeDetailPage() {
     </div>
   );
 }
+

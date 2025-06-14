@@ -89,14 +89,40 @@ export default function AdminReportsPage() {
     if (typeof entry === 'function') { return entry(param); }
     return entry || key.toString();
   }, [language]);
+  
+  useEffect(() => {
+    const interval = setInterval(() => {
+       // Re-filter reports to pick up new ones from mockData
+      let currentReports = [...mockReports]; 
+      if (filterStatus !== 'all') {
+        currentReports = currentReports.filter(report => report.status === filterStatus);
+      }
+      if (searchTerm) {
+        const lowerSearchTerm = searchTerm.toLowerCase();
+        currentReports = currentReports.filter(report => {
+          const tree = mockTrees.find(t => t.id === report.treeId);
+          const user = initialMockAdminUsersData.find(u => u.id === report.reportedByUserId);
+          return (
+            (tree?.name?.toLowerCase().includes(lowerSearchTerm)) ||
+            (report.treeName?.toLowerCase().includes(lowerSearchTerm)) || // Include reported treeName
+            (user?.name?.toLowerCase().includes(lowerSearchTerm)) ||
+            (user?.email?.toLowerCase().includes(lowerSearchTerm)) ||
+            (report.reason.toLowerCase().includes(lowerSearchTerm))
+          );
+        });
+      }
+      setFilteredReports(currentReports);
+      setReports(mockReports); // Ensure local reports state is also in sync
+    }, 2000); // Refresh every 2 seconds
+    return () => clearInterval(interval);
+  }, [searchTerm, filterStatus]); // Removed 'reports' from dependencies to avoid loop with interval
 
   useEffect(() => {
-    let currentReports = [...reports]; // Use a copy of the state
-
+    // Initial filter application
+    let currentReports = [...reports]; 
     if (filterStatus !== 'all') {
       currentReports = currentReports.filter(report => report.status === filterStatus);
     }
-
     if (searchTerm) {
       const lowerSearchTerm = searchTerm.toLowerCase();
       currentReports = currentReports.filter(report => {
@@ -104,6 +130,7 @@ export default function AdminReportsPage() {
         const user = initialMockAdminUsersData.find(u => u.id === report.reportedByUserId);
         return (
           (tree?.name?.toLowerCase().includes(lowerSearchTerm)) ||
+          (report.treeName?.toLowerCase().includes(lowerSearchTerm)) ||
           (user?.name?.toLowerCase().includes(lowerSearchTerm)) ||
           (user?.email?.toLowerCase().includes(lowerSearchTerm)) ||
           (report.reason.toLowerCase().includes(lowerSearchTerm))
@@ -118,9 +145,8 @@ export default function AdminReportsPage() {
     const reportIndexInMock = mockReports.findIndex(r => r.id === reportId);
     if (reportIndexInMock !== -1) {
       mockReports[reportIndexInMock].status = newStatus;
-      // Update the local state to trigger re-render
       setReports(prevReports => prevReports.map(r => r.id === reportId ? { ...r, status: newStatus } : r));
-      forceRender(c => c + 1); // Ensure dashboard also updates if it reads from mockReports directly
+      forceRender(c => c + 1);
     }
     toast({
       title: t('reportUpdatedToast', reportId, newStatus),
@@ -197,7 +223,7 @@ export default function AdminReportsPage() {
                   <TableCell className="font-medium">
                     <Button variant="link" asChild className="p-0 h-auto text-primary">
                       <Link href={`/client/trees/${report.treeId}`} title={t('actionViewTree')}>
-                        {mockTrees.find(t=>t.id === report.treeId)?.name || report.treeName || 'N/A'}
+                        {report.treeName || mockTrees.find(t=>t.id === report.treeId)?.name || 'N/A'}
                       </Link>
                     </Button>
                   </TableCell>
@@ -278,3 +304,4 @@ export default function AdminReportsPage() {
     </div>
   );
 }
+
