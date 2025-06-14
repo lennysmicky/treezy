@@ -25,6 +25,8 @@ const translations = {
     loginButton: "Login",
     yourTreesTitle: "Your Trees",
     yourTreesDescription: "Browse, search, and manage your tracked trees.",
+    allTreesTitleAdmin: "All Trees (Admin View)",
+    allTreesDescriptionAdmin: "Browse, search, and manage all trees in the system.",
     addNewTreeButton: "Add New Tree",
     searchPlaceholder: "Search trees by name, species, or location...",
     filterSpeciesLabel: "Filter by species",
@@ -41,6 +43,8 @@ const translations = {
     loginButton: "Connexion",
     yourTreesTitle: "Vos Arbres",
     yourTreesDescription: "Parcourez, recherchez et gérez les arbres que vous suivez.",
+    allTreesTitleAdmin: "Tous les Arbres (Vue Admin)",
+    allTreesDescriptionAdmin: "Parcourez, recherchez et gérez tous les arbres du système.",
     addNewTreeButton: "Ajouter un Nouvel Arbre",
     searchPlaceholder: "Rechercher des arbres par nom, espèce ou lieu...",
     filterSpeciesLabel: "Filtrer par espèce",
@@ -70,10 +74,18 @@ export default function TreesListPage() {
     return entry || key.toString();
   }, [language]);
 
+  const baseTreeList = useMemo(() => {
+    if (!user) return [];
+    if (user.isAdmin) {
+      return [...mockTrees]; // Admin sees all trees
+    }
+    return mockTrees.filter(tree => tree.userId === user.id); // Client sees their own trees
+  }, [user]);
+
   useEffect(() => {
-    if (!authLoading && user) {
-      const userTrees = mockTrees.filter(tree => tree.userId === user.id);
-      let trees = userTrees;
+    if (!authLoading) {
+      let trees = baseTreeList;
+
       if (searchTerm) {
         trees = trees.filter(tree =>
           tree.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -90,24 +102,19 @@ export default function TreesListPage() {
       }
       setFilteredTrees(trees);
       setIsLoading(false);
-    } else if (!authLoading && !user) {
-      setIsLoading(false);
-      setFilteredTrees([]);
     }
-  }, [searchTerm, user, authLoading, filterSpecies, filterHealth]);
+  }, [searchTerm, baseTreeList, authLoading, filterSpecies, filterHealth]);
   
   const uniqueSpecies = useMemo(() => {
-      if (!user) return [];
-      return Array.from(new Set(mockTrees.filter(t => t.userId === user.id).map(t => {
+      return Array.from(new Set(baseTreeList.map(t => {
           const speciesInfo = mockSpecies.find(s => s.scientificName === t.species);
           return { value: t.species, label: speciesInfo ? `${speciesInfo.commonName} (${t.species})` : t.species };
       })));
-  }, [user]);
+  }, [baseTreeList]);
 
   const healthStatuses = useMemo(() => {
-      if(!user) return [];
-      return Array.from(new Set(mockTrees.filter(t => t.userId === user.id && t.healthStatus).map(t => t.healthStatus!)));
-  }, [user]);
+      return Array.from(new Set(baseTreeList.filter(t => t.healthStatus).map(t => t.healthStatus!)));
+  }, [baseTreeList]);
 
 
   if (authLoading || isLoading) {
@@ -127,8 +134,12 @@ export default function TreesListPage() {
     <div className="space-y-8">
       <section className="flex flex-col md:flex-row justify-between items-center gap-4 p-6 bg-card rounded-lg shadow">
         <div>
-          <h1 className="text-3xl font-bold font-headline">{t('yourTreesTitle')}</h1>
-          <p className="text-muted-foreground">{t('yourTreesDescription')}</p>
+          <h1 className="text-3xl font-bold font-headline">
+            {user.isAdmin ? t('allTreesTitleAdmin') : t('yourTreesTitle')}
+          </h1>
+          <p className="text-muted-foreground">
+            {user.isAdmin ? t('allTreesDescriptionAdmin') : t('yourTreesDescription')}
+          </p>
         </div>
         <Button asChild size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
           <Link href="/client/trees/add" className="flex items-center gap-2">
@@ -187,9 +198,11 @@ export default function TreesListPage() {
       ) : (
         <div className="text-center py-10 bg-card rounded-lg shadow">
           <p className="text-xl text-muted-foreground">
-            {searchTerm || filterSpecies !== "all" || filterHealth !== "all" ? t('noTreesMatchFilters') : t('noTreesYet')}
+            {searchTerm || filterSpecies !== "all" || filterHealth !== "all" ? t('noTreesMatchFilters') : 
+             (baseTreeList.length === 0 ? t('noTreesYet') : t('noTreesMatchFilters'))
+            }
           </p>
-          {!searchTerm && filterSpecies === "all" && filterHealth === "all" && (
+          {!searchTerm && filterSpecies === "all" && filterHealth === "all" && baseTreeList.length === 0 && (
              <Button asChild className="mt-4 bg-primary hover:bg-primary/90 text-primary-foreground">
                 <Link href="/client/trees/add">{t('addFirstTreeButton')}</Link>
              </Button>
@@ -199,3 +212,4 @@ export default function TreesListPage() {
     </div>
   );
 }
+
