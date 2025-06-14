@@ -6,14 +6,15 @@ import Link from 'next/link';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu, Languages, MessageSquare } from 'lucide-react'; // Added MessageSquare
+import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu, Languages, MessageSquare } from 'lucide-react'; 
 import { usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sheet, SheetTrigger, SheetContent, SheetClose, SheetTitle } from '@/components/ui/sheet'; // Added SheetTitle
+import { Sheet, SheetTrigger, SheetContent, SheetTitle } from '@/components/ui/sheet'; 
 import { useIsMobile } from '@/hooks/use-mobile';
 import React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { Badge } from '@/components/ui/badge'; // Added Badge import
 
 const translations = {
   en: {
@@ -21,7 +22,7 @@ const translations = {
     dashboard: "Dashboard",
     myTrees: "My Trees",
     statistics: "Statistics",
-    messages: "Messages", // Added
+    messages: "Messages", 
     admin: "Admin",
     profile: "Profile",
     logout: "Logout",
@@ -36,7 +37,7 @@ const translations = {
     dashboard: "Tableau de Bord",
     myTrees: "Mes Arbres",
     statistics: "Statistiques",
-    messages: "Messages", // Added
+    messages: "Messages", 
     admin: "Admin",
     profile: "Profil",
     logout: "Déconnexion",
@@ -49,7 +50,7 @@ const translations = {
 };
 
 const Header: FC = () => {
-  const { user, logout, language, setLanguage, loading: authLoading } = useAuth();
+  const { user, logout, language, setLanguage, loading: authLoading, unreadMessagesCount } = useAuth();
   const pathname = usePathname();
   const isMobile = useIsMobile();
 
@@ -83,27 +84,26 @@ const Header: FC = () => {
     const baseLinkClass = isSheetContext ? "w-full justify-start py-3 px-2 text-base" : "text-sm";
     
     type NavEntryType = 
-      | { type: 'link', key: string, href: string, icon: React.ReactNode, text: string, isActive: boolean, matchType?: 'exact' | 'startsWith' }
-      | { type: 'action', key: string, onClick: () => void, icon: React.ReactNode, text: string, isActive: boolean }
-      | { type: 'loginLink', key: string, href: string, icon: React.ReactNode, text: string, isActive: boolean };
+      | { type: 'link', key: string, href: string, icon: React.ReactNode, text: string, isActive: boolean, matchType?: 'exact' | 'startsWith', showBadge?: boolean }
+      | { type: 'action', key: string, onClick: () => void, icon: React.ReactNode, text: string, isActive: boolean, showBadge?: boolean }
+      | { type: 'loginLink', key: string, href: string, icon: React.ReactNode, text: string, isActive: boolean, showBadge?: boolean };
 
-    const createLinkEntry = (key: string, href: string, icon: React.ReactNode, text: string, matchType: 'exact' | 'startsWith' = 'startsWith') => {
+    const createLinkEntry = (key: string, href: string, icon: React.ReactNode, text: string, matchType: 'exact' | 'startsWith' = 'startsWith', showBadge = false) => {
       let isActive;
       if (matchType === 'exact') {
         isActive = pathname === href;
       } else {
         isActive = (href === "/" && pathname === "/") || (href !== "/" && pathname.startsWith(href));
       }
-      return { key, href, icon, text, isActive, type: 'link' as const, matchType };
+      return { key, href, icon, text, isActive, type: 'link' as const, matchType, showBadge };
     };
 
-    const createActionEntry = (key: string, onClick: () => void, icon: React.ReactNode, text: string) => {
-      return { key, onClick, icon, text, isActive: false, type: 'action' as const };
+    const createActionEntry = (key: string, onClick: () => void, icon: React.ReactNode, text: string, showBadge = false) => {
+      return { key, onClick, icon, text, isActive: false, type: 'action' as const, showBadge };
     };
     
     const navEntries: NavEntryType[] = [];
 
-    // Condition for showing the Home button
     if (pathname === '/auth/login' || pathname === '/auth/register') {
       navEntries.push(createLinkEntry("home", "/", <Home size={18} />, t('home'), 'exact'));
     }
@@ -113,24 +113,21 @@ const Header: FC = () => {
       navEntries.push(createLinkEntry("my-trees", "/client/trees", <Leaf size={18} />, t('myTrees'), 'startsWith'));
       navEntries.push(createLinkEntry("statistics", "/client/statistics", <ClipboardList size={18} />, t('statistics'), 'exact'));
       if (!user.isAdmin) {
-        navEntries.push(createLinkEntry("messages", "/client/messages", <MessageSquare size={18} />, t('messages'), 'exact'));
+        navEntries.push(createLinkEntry("messages", "/client/messages", <MessageSquare size={18} />, t('messages'), 'exact', true)); // Show badge for client messages
       }
     }
 
     if (user?.isAdmin) {
-      navEntries.push(createLinkEntry("admin", "/admin/dashboard", <ShieldCheck size={18} />, t('admin'), 'startsWith'));
+      navEntries.push(createLinkEntry("admin", "/admin/dashboard", <ShieldCheck size={18} />, t('admin'), 'startsWith', true)); // Show badge for admin section (implies messages)
     }
 
     if (user) {
       navEntries.push(createLinkEntry("profile", "/client/profile", <UserCircle size={18} />, t('profile'), 'exact'));
       navEntries.push(createActionEntry("logout", logout, <LogOut size={18} />, t('logout')));
     } else {
-      const onAuthPageForLoginButton = pathname.startsWith('/auth/'); // Check if on any auth page for login button logic
-      // Show Login button if NOT on an auth page OR if specifically on the home page (even though home isn't an auth page)
+      const onAuthPageForLoginButton = pathname.startsWith('/auth/'); 
       if (pathname === '/' || !onAuthPageForLoginButton) { 
         const loginHref = "/auth/login";
-        // The login button itself is not active if we are already on /auth/login, so isActive would be false there.
-        // For this specific setup, isActive for the login button mainly applies if it were shown on non-auth pages.
         const isLoginActive = pathname === loginHref;
         navEntries.push({ 
             key: "login", 
@@ -138,7 +135,8 @@ const Header: FC = () => {
             icon: <LogIn size={18} />, 
             text: t('login'), 
             isActive: isLoginActive, 
-            type: 'loginLink' as const 
+            type: 'loginLink' as const,
+            showBadge: false
         });
       }
     }
@@ -146,6 +144,16 @@ const Header: FC = () => {
     return navEntries.map(entry => {
       const defaultVariant = "ghost";
       const activeVariant = "secondary";
+      const hasBadge = entry.showBadge && unreadMessagesCount > 0;
+
+      const content = (
+        <>
+          {entry.icon} 
+          <span>{entry.text}</span>
+          {hasBadge && !isSheetContext && <Badge variant="destructive" className="ml-1.5 h-4 px-1.5 text-xs">{unreadMessagesCount}</Badge>}
+          {hasBadge && isSheetContext && <Badge variant="destructive" className="absolute right-2 top-1/2 -translate-y-1/2 h-5 px-1.5">{unreadMessagesCount}</Badge>}
+        </>
+      );
 
       if (entry.type === 'link') {
         return (
@@ -153,10 +161,10 @@ const Header: FC = () => {
             variant={entry.isActive ? activeVariant : defaultVariant} 
             asChild 
             key={entry.key} 
-            className={cn(baseLinkClass, {'font-semibold text-primary': entry.isActive && !isSheetContext})}
+            className={cn(baseLinkClass, {'font-semibold text-primary': entry.isActive && !isSheetContext}, "relative")}
           >
             <Link href={entry.href} className="flex items-center space-x-2">
-              {entry.icon} <span>{entry.text}</span>
+              {content}
             </Link>
           </Button>
         );
@@ -166,14 +174,14 @@ const Header: FC = () => {
             variant={defaultVariant} 
             onClick={entry.onClick} 
             key={entry.key} 
-            className={cn(baseLinkClass, "flex items-center space-x-2")}
+            className={cn(baseLinkClass, "flex items-center space-x-2 relative")}
           >
-            {entry.icon} <span>{entry.text}</span>
+            {content}
           </Button>
         );
       } else if (entry.type === 'loginLink') {
         let loginButtonVariant: "default" | "secondary" | "ghost";
-        if (entry.isActive) { // This case (isActive true for login) should not happen with current logic
+        if (entry.isActive) { 
             loginButtonVariant = activeVariant;
         } else {
             loginButtonVariant = isSheetContext ? defaultVariant : "default"; 
@@ -187,11 +195,12 @@ const Header: FC = () => {
                 className={cn(
                     baseLinkClass, 
                     {'font-semibold text-primary': entry.isActive && !isSheetContext && loginButtonVariant === 'secondary'},
-                    loginButtonVariant === 'default' && !isSheetContext && 'bg-primary text-primary-foreground hover:bg-primary/90'
+                    loginButtonVariant === 'default' && !isSheetContext && 'bg-primary text-primary-foreground hover:bg-primary/90',
+                    "relative"
                 )}
             >
                 <Link href={entry.href} className="flex items-center space-x-2">
-                {entry.icon} <span>{entry.text}</span>
+                 {content}
                 </Link>
             </Button>
         );
@@ -259,7 +268,6 @@ const Header: FC = () => {
       );
     }
 
-    // Desktop navigation
     return (
       <div className="flex items-center space-x-1 sm:space-x-2">
         <LanguageSelector />
@@ -283,4 +291,3 @@ const Header: FC = () => {
 };
 
 export default Header;
-

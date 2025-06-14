@@ -1,14 +1,14 @@
 
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Shield } from 'lucide-react';
+import { Send, Shield } from 'lucide-react'; // Removed User icon as not directly used here
 import { mockUserMessages, type UserMessage } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -26,6 +26,7 @@ const translations = {
     loginPrompt: "Please log in to view and send messages.",
     loginButton: "Login",
     noMessages: "No messages yet. Start a conversation with the admin!",
+    loadingMessages: "Loading messages...",
   },
   fr: {
     title: "Mes Messages avec l'Admin",
@@ -39,29 +40,46 @@ const translations = {
     loginPrompt: "Veuillez vous connecter pour voir et envoyer des messages.",
     loginButton: "Connexion",
     noMessages: "Aucun message pour l'instant. Commencez une conversation avec l'admin !",
+    loadingMessages: "Chargement des messages...",
   }
 };
 
 export default function ClientMessagesPage() {
-  const { user, loading: authLoading, language } = useAuth();
+  const { user, loading: authLoading, language, refreshUnreadMessages } = useAuth();
   const { toast } = useToast();
   const [newMessage, setNewMessage] = useState('');
   const [messages, setMessages] = useState<UserMessage[]>([]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const [, forceRender] = useState(0); // To force re-render for mock data updates
+  const [, forceRender] = useState(0); 
 
-  const t = (key: keyof typeof translations.en) => {
+  const t = useCallback((key: keyof typeof translations.en) => {
     const lang = language as 'en' | 'fr';
     return translations[lang]?.[key] || translations.en[key];
-  };
+  }, [language]);
 
   useEffect(() => {
     if (user) {
-      const userThreadMessages = mockUserMessages.filter(msg => msg.threadId === user.id)
+      const userThreadMessages = mockUserMessages
+        .filter(msg => msg.threadId === user.id) // Only messages for this user's thread
         .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setMessages(userThreadMessages);
+
+      // Mark messages from admin as read
+      let markedAsRead = false;
+      mockUserMessages.forEach(msg => {
+        if (msg.receiverId === user.id && msg.senderId === 'admin' && !msg.isReadByReceiver) {
+          msg.isReadByReceiver = true;
+          markedAsRead = true;
+        }
+      });
+      if (markedAsRead) {
+        refreshUnreadMessages(); // Refresh count in context
+        forceRender(c => c + 1); // Force re-render if local display needs update (though it doesn't currently)
+      }
+    } else {
+      setMessages([]);
     }
-  }, [user]);
+  }, [user, refreshUnreadMessages]);
   
   useEffect(() => {
     const interval = setInterval(() => {
@@ -70,11 +88,22 @@ export default function ClientMessagesPage() {
           .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
         if (JSON.stringify(currentMockMessages) !== JSON.stringify(messages)) {
           setMessages(currentMockMessages);
+           // Check for new unread messages from admin upon interval update
+          let markedNewAsRead = false;
+          mockUserMessages.forEach(msg => {
+            if (msg.receiverId === user.id && msg.senderId === 'admin' && !msg.isReadByReceiver) {
+              msg.isReadByReceiver = true;
+              markedNewAsRead = true;
+            }
+          });
+          if (markedNewAsRead) {
+            refreshUnreadMessages();
+          }
         }
       }
-    }, 1000);
+    }, 2000); // Increased polling interval slightly
     return () => clearInterval(interval);
-  }, [user, messages]);
+  }, [user, messages, refreshUnreadMessages]);
 
 
   useEffect(() => {
@@ -99,7 +128,7 @@ export default function ClientMessagesPage() {
 
     try {
       mockUserMessages.push(messageToSend);
-      setMessages(prev => [...prev, messageToSend].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
+      // No need to call setMessages directly here, the interval or useEffect above will pick it up
       setNewMessage('');
       toast({ title: t('messageSentToast') });
       forceRender(c => c + 1); 
@@ -110,7 +139,7 @@ export default function ClientMessagesPage() {
   };
   
   if (authLoading) {
-    return <div className="text-center py-10">Loading messages...</div>;
+    return <div className="text-center py-10">{t('loadingMessages')}</div>;
   }
 
   if (!user) {
@@ -141,7 +170,7 @@ export default function ClientMessagesPage() {
                   key={msg.id}
                   className={`flex items-end gap-2 mb-4 ${msg.senderId === user.id ? 'justify-end' : 'justify-start'}`}
                 >
-                  {msg.senderId !== user.id && (
+                  {msg.senderId !== user.id && ( // Message from Admin
                     <Avatar className="h-8 w-8 self-start">
                       <AvatarFallback className="bg-primary text-primary-foreground"><Shield size={16}/></AvatarFallback>
                     </Avatar>
@@ -161,7 +190,7 @@ export default function ClientMessagesPage() {
                       {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
-                  {msg.senderId === user.id && (
+                  {msg.senderId === user.id && ( // Message from User (self)
                      <Avatar className="h-8 w-8 self-start">
                        <AvatarImage src={user.avatarUrl} alt={user.name || user.email} />
                        <AvatarFallback className="bg-accent text-accent-foreground">{userInitial}</AvatarFallback>

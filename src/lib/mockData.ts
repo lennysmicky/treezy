@@ -1,7 +1,7 @@
 
 import type { Tree, Species, HealthStatus, TreeNote, TreeImage } from '@/types/plant';
 import type { User as AdminUserType } from '@/types/user'; // Renamed to avoid conflict
-import type { UserMessage } from '@/types/messaging'; // Added import
+import type { UserMessage } from '@/types/messaging'; 
 
 export interface AdminUserForMock extends AdminUserType {
   status: 'Active' | 'Suspended';
@@ -73,7 +73,7 @@ export const mockTrees: Tree[] = [
     id: 'tree-1',
     name: 'Grand Old Oak',
     species: mockSpecies[0].scientificName,
-    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 150)).toISOString().split('T')[0], // Approx 150 years ago
+    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 150)).toISOString().split('T')[0], 
     location: { latitude: 40.7128, longitude: -74.0060, address: 'Central Park, New York' },
     description: 'A magnificent oak tree near the pond. Popular spot for picnics.',
     healthStatus: 'Healthy' as HealthStatus,
@@ -92,7 +92,7 @@ export const mockTrees: Tree[] = [
     id: 'tree-2',
     name: 'Backyard Pine',
     species: mockSpecies[1].scientificName,
-    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 25)).toISOString().split('T')[0], // Approx 25 years ago
+    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 25)).toISOString().split('T')[0], 
     location: { latitude: 34.0522, longitude: -118.2437, address: 'Residential Area, Los Angeles' },
     description: 'Tall pine in the corner of the yard, provides good shade.',
     healthStatus: 'Requires Attention' as HealthStatus,
@@ -109,44 +109,101 @@ export const mockTrees: Tree[] = [
     id: 'tree-3',
     name: 'Street Maple',
     species: mockSpecies[2].scientificName,
-    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 15)).toISOString().split('T')[0], // Approx 15 years ago
+    plantedAt: new Date(new Date().setFullYear(new Date().getFullYear() - 15)).toISOString().split('T')[0], 
     location: { latitude: 41.8781, longitude: -87.6298, address: 'Michigan Avenue, Chicago' },
     description: 'A vibrant maple tree planted by the city council.',
     healthStatus: 'Diseased' as HealthStatus,
-    userId: '2', 
+    userId: 'user@example.com', 
     lastCheckedAt: new Date(Date.now() - 86400000 * 30).toISOString(), 
     notes: [{id: 'note-3-1', text: 'Showing signs of tar spot disease on leaves.', createdAt: new Date(Date.now() - 86400000 * 4).toISOString()}]
   },
 ];
 
-// Augment TreeImage type for data-ai-hint
 export interface TreeImageWithHint extends TreeImage {
   dataAiHint?: string;
 }
 
-// Ensure mockImages have the hint
 mockImages.forEach((img, i) => {
   (img as TreeImageWithHint).dataAiHint = i % 2 === 0 ? 'tree summer' : 'tree leaves';
 });
 
 mockTrees.forEach(tree => {
   if (tree.images) {
-    tree.images.forEach((img, i) => {
+    tree.images.forEach((img) => {
       (img as TreeImageWithHint).dataAiHint = tree.species.toLowerCase().includes('oak') ? 'oak tree' : tree.species.toLowerCase().includes('pine') ? 'pine tree' : 'maple tree';
     });
   }
 });
 
-// --- Reactivation Requests ---
 export interface ReactivationRequest {
   id: string;
   email: string;
   message: string;
-  requestedAt: string; // ISO date string
+  requestedAt: string; 
   status: 'pending' | 'approved' | 'rejected';
 }
 
 export let mockReactivationRequests: ReactivationRequest[] = [];
 
-// --- User Messages ---
-export let mockUserMessages: UserMessage[] = [];
+export let mockUserMessages: UserMessage[] = [
+  {
+    id: 'msg1',
+    threadId: '1', // Alice Wonderland
+    senderId: 'admin',
+    senderName: 'Admin',
+    receiverId: '1',
+    content: 'Hello Alice, welcome to My Tree! Let us know if you need help.',
+    timestamp: new Date(Date.now() - 86400000 * 2).toISOString(),
+    isReadByReceiver: false,
+  },
+  {
+    id: 'msg2',
+    threadId: '1', // Alice Wonderland
+    senderId: '1',
+    senderName: 'Alice Wonderland',
+    receiverId: 'admin',
+    content: 'Thank you! I have a question about oaks.',
+    timestamp: new Date(Date.now() - 86400000 * 1).toISOString(),
+    isReadByReceiver: false,
+  },
+  {
+    id: 'msg3',
+    threadId: 'user@example.com', // Test User
+    senderId: 'admin',
+    senderName: 'Admin',
+    receiverId: 'user@example.com',
+    content: 'Hi Test User, your Maple tree report is ready.',
+    timestamp: new Date(Date.now() - 3600000 * 5).toISOString(), // 5 hours ago
+    isReadByReceiver: true, // User has read this one
+  },
+  {
+    id: 'msg4',
+    threadId: 'user@example.com', // Test User
+    senderId: 'admin',
+    senderName: 'Admin',
+    receiverId: 'user@example.com',
+    content: 'Also, a quick tip for your pine tree health.',
+    timestamp: new Date(Date.now() - 3600000 * 2).toISOString(), // 2 hours ago
+    isReadByReceiver: false, // This one is unread by Test User
+  },
+  {
+    id: 'msg5',
+    threadId: '3', // Charlie Brown
+    senderId: '3',
+    senderName: 'Charlie Brown',
+    receiverId: 'admin',
+    content: 'I cannot access my account, it says suspended.',
+    timestamp: new Date(Date.now() - 86400000 * 3).toISOString(),
+    isReadByReceiver: true, // Admin read this
+  },
+  {
+    id: 'msg6',
+    threadId: '3', // Charlie Brown
+    senderId: 'admin',
+    senderName: 'Admin',
+    receiverId: '3',
+    content: 'Hello Charlie, we are looking into your account status.',
+    timestamp: new Date(Date.now() - 86400000 * 2.5).toISOString(),
+    isReadByReceiver: false, // Charlie has not read this
+  }
+];

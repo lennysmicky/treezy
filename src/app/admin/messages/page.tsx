@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus, Check, ChevronsUpDown } from 'lucide-react';
+import { Send, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus, Check, ChevronsUpDown } from 'lucide-react'; // Removed User icon
 import { mockUserMessages, type UserMessage, initialMockAdminUsersData } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -64,7 +64,7 @@ interface ThreadInfo {
 }
 
 export default function AdminMessagesPage() {
-  const { user: adminUser, language } = useAuth();
+  const { user: adminUser, language, refreshUnreadMessages } = useAuth(); // Added refreshUnreadMessages
   const { toast } = useToast();
   const [threads, setThreads] = useState<ThreadInfo[]>([]);
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
@@ -100,7 +100,7 @@ export default function AdminMessagesPage() {
       const threadInfos: ThreadInfo[] = Object.entries(groupedMessages).map(([threadId, messagesInThread]) => {
         const userForThread = initialMockAdminUsersData.find(u => u.id === threadId);
         const lastMessage = messagesInThread.sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
-        const unreadCount = messagesInThread.filter(m => m.receiverId === 'admin' && !m.isReadByReceiver).length;
+        const unreadCount = messagesInThread.filter(m => m.receiverId === 'admin' && m.senderId === threadId && !m.isReadByReceiver).length;
         
         return {
           threadId, 
@@ -126,17 +126,21 @@ export default function AdminMessagesPage() {
 
       let changed = false;
       mockUserMessages.forEach(msg => {
-        if (((msg.senderId === selectedThreadId && msg.receiverId === 'admin') || (msg.senderId === 'admin' && msg.receiverId === selectedThreadId)) && msg.receiverId === 'admin' && !msg.isReadByReceiver) {
+        // Mark messages from this user to admin as read
+        if (msg.senderId === selectedThreadId && msg.receiverId === 'admin' && !msg.isReadByReceiver) {
           msg.isReadByReceiver = true;
           changed = true;
         }
       });
-      if(changed) forceRender(c => c + 1);
+      if(changed) {
+        refreshUnreadMessages(); // Refresh count in context
+        forceRender(c => c + 1);
+      }
 
     } else {
       setCurrentMessages([]);
     }
-  }, [selectedThreadId]);
+  }, [selectedThreadId, refreshUnreadMessages]); // Added refreshUnreadMessages to dependencies
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -146,7 +150,7 @@ export default function AdminMessagesPage() {
 
   const handleSelectThread = (threadId: string) => {
     setSelectedThreadId(threadId);
-    setComposeTargetUserId(threadId); // Sync combobox display if selecting an existing thread
+    setComposeTargetUserId(threadId); 
   };
 
   const handleSendReply = () => {
@@ -176,10 +180,11 @@ export default function AdminMessagesPage() {
     };
 
     mockUserMessages.push(newReply);
-    setCurrentMessages(prev => [...prev, newReply].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
+    // No need to call setCurrentMessages directly, useEffect dependency on selectedThreadId handles it,
+    // and the interval in getThreads will also update threads list if this creates a new one.
     setReplyText('');
     toast({ title: t('messageSentToast') });
-    forceRender(c => c + 1); 
+    forceRender(c => c + 1); // Keep to update local display if needed
   };
   
   const currentThreadInfo = threads.find(t => t.threadId === selectedThreadId);
@@ -235,16 +240,16 @@ export default function AdminMessagesPage() {
                         <CommandEmpty>{t('noUserFound')}</CommandEmpty>
                         <CommandGroup>
                           {initialMockAdminUsersData
-                            .filter(u => u.id !== 'admin')
+                            .filter(u => u.id !== 'admin') // Exclude admin from being selected
                             .map((user) => (
                               <CommandItem
                                 key={user.id}
-                                value={user.id}
-                                onSelect={(currentId) => {
-                                  const newTargetId = currentId === composeTargetUserId ? "" : currentId;
+                                value={user.id} // Store user.id
+                                onSelect={(currentValue) => { // currentValue is user.id now
+                                  const newTargetId = currentValue === composeTargetUserId ? "" : currentValue;
                                   setComposeTargetUserId(newTargetId);
                                   if (newTargetId) {
-                                      setSelectedThreadId(newTargetId);
+                                      setSelectedThreadId(newTargetId); // Directly use newTargetId
                                   }
                                   setComboboxOpen(false);
                                 }}
@@ -390,4 +395,3 @@ export default function AdminMessagesPage() {
     </div>
   );
 }
-
