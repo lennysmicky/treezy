@@ -11,6 +11,7 @@ import { ArrowLeft, UserPlusIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useCallback } from 'react';
+import { initialMockAdminUsersData, type AdminUserForMock } from '@/lib/mockData';
 
 const translations = {
   en: {
@@ -27,8 +28,8 @@ const translations = {
     roleUser: "User",
     roleAdmin: "Admin",
     saveButton: "Save User",
-    userAddedSuccessTitle: "User Added (Simulated)",
-    userAddedSuccessDescription: (email: string, role: string) => `User with email ${email} and role ${role} would be created.`,
+    userAddedSuccessTitle: "User Added",
+    userAddedSuccessDescription: (email: string, role: string) => `User with email ${email} and role ${role} has been added.`,
     backButtonSrText: "Back to Users",
   },
   fr: {
@@ -43,10 +44,10 @@ const translations = {
     roleLabel: "Rôle",
     rolePlaceholder: "Sélectionner le rôle de l'utilisateur",
     roleUser: "Utilisateur",
-    roleAdmin: "Administrateur", 
+    roleAdmin: "Administrateur",
     saveButton: "Enregistrer l'Utilisateur",
-    userAddedSuccessTitle: "Utilisateur Ajouté (Simulation)",
-    userAddedSuccessDescription: (email: string, role: string) => `L'utilisateur avec l'email ${email} et le rôle ${role} serait créé.`,
+    userAddedSuccessTitle: "Utilisateur Ajouté",
+    userAddedSuccessDescription: (email: string, role: string) => `L'utilisateur avec l'email ${email} et le rôle ${role} a été ajouté.`,
     backButtonSrText: "Retour aux Utilisateurs",
   }
 };
@@ -70,11 +71,29 @@ export default function AdminAddUserPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Simulating user creation:", { name, email, role, password }); 
+    
+    const newUser: AdminUserForMock = {
+      id: Date.now().toString(), // Simple unique ID for mock data
+      name,
+      email,
+      role,
+      isAdmin: role === 'Admin',
+      status: 'Active',
+      joined: new Date().toISOString().split('T')[0], // Today's date
+      avatarUrl: `https://placehold.co/100x100.png?text=${name.charAt(0) || 'U'}`,
+      // password is not typically stored directly on the user object in this manner for real apps
+    };
+
+    initialMockAdminUsersData.push(newUser);
+    // If you want to see the updated list in console (optional):
+    // console.log("User added, current mockAdminUsersData:", initialMockAdminUsersData);
+
     toast({
       title: t('userAddedSuccessTitle'),
       description: t('userAddedSuccessDescription', email, role),
     });
+
+    // Clear form fields
     setName('');
     setEmail('');
     setPassword('');
@@ -132,7 +151,7 @@ export default function AdminAddUserPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t('passwordPlaceholder')}
                 required
-                minLength={6} 
+                minLength={6}
               />
             </div>
             <div>
