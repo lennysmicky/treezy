@@ -45,18 +45,18 @@ const translations = {
   }
 };
 
-const getTreeById = async (id: string, userId: string): Promise<Tree | undefined> => {
+const getTreeById = async (id: string, userId?: string, isAdmin?: boolean): Promise<Tree | undefined> => {
   await new Promise(resolve => setTimeout(resolve, 300)); 
-  return mockTrees.find(t => t.id === id && t.userId === userId);
+  return mockTrees.find(t => t.id === id && (isAdmin || t.userId === userId));
 };
 
-async function updateTree(treeId: string, treeData: TreeFormData, userId: string) {
-  console.log('Simulating update for tree:', treeId, treeData, 'for user:', userId);
+async function updateTree(treeId: string, treeData: TreeFormData, userId: string, isAdmin: boolean) {
+  console.log('Simulating update for tree:', treeId, treeData, 'for user:', userId, 'isAdmin:', isAdmin);
   await new Promise(resolve => setTimeout(resolve, 1000));
 
-  const treeIndex = mockTrees.findIndex(t => t.id === treeId && t.userId === userId);
+  const treeIndex = mockTrees.findIndex(t => t.id === treeId && (isAdmin || t.userId === userId));
   if (treeIndex === -1) {
-    return { success: false, error: 'Tree not found or not owned by user' };
+    return { success: false, error: 'Tree not found or permission denied' };
   }
 
   const existingTree = mockTrees[treeIndex];
@@ -74,7 +74,6 @@ async function updateTree(treeId: string, treeData: TreeFormData, userId: string
     },
     images: treeData.images || existingTree.images, 
     lastCheckedAt: new Date().toISOString(),
-    // Notes are managed separately on the detail page, so not updated here
   };
   console.log("Tree updated in mockTrees:", mockTrees[treeIndex]);
   return { success: true, treeId };
@@ -103,7 +102,7 @@ export default function EditTreePage() {
   useEffect(() => {
     if (treeId && user) {
       setIsLoading(true);
-      getTreeById(treeId, user.id).then(fetchedTree => {
+      getTreeById(treeId, user.id, user.isAdmin).then(fetchedTree => {
         if (fetchedTree) {
           setTree(fetchedTree);
         } else {
@@ -121,7 +120,7 @@ export default function EditTreePage() {
     if (!user || !tree) return;
     setIsSubmitting(true);
     try {
-      const result = await updateTree(tree.id, data, user.id);
+      const result = await updateTree(tree.id, data, user.id, user.isAdmin || false);
       if (result.success) {
         toast({ title: t('treeUpdateSuccessTitle'), description: t('treeUpdateSuccessDesc', data.name) });
         router.push(`/client/trees/${tree.id}`);

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import TreeCard from '@/components/client/TreeCard';
-import { mockTrees, mockSpecies } from '@/lib/mockData';
+import { mockTrees, mockSpecies, initialMockAdminUsersData } from '@/lib/mockData';
 import type { Tree } from '@/types/plant';
 import { useAuth } from '@/hooks/useAuth';
 import { PlusCircle, Search, Filter } from 'lucide-react';
@@ -25,17 +25,21 @@ const translations = {
     loginButton: "Login",
     yourTreesTitle: "Your Trees",
     yourTreesDescription: "Browse, search, and manage your tracked trees.",
-    allTreesTitleAdmin: "All Trees (Admin View)",
-    allTreesDescriptionAdmin: "Browse, search, and manage all trees in the system.",
+    allTreesTitleAdmin: "All Trees Overview",
+    allTreesDescriptionAdmin: "Browse, search, and manage all trees in the system, separated by creator type.",
     addNewTreeButton: "Add New Tree",
     searchPlaceholder: "Search trees by name, species, or location...",
     filterSpeciesLabel: "Filter by species",
     allSpeciesOption: "All Species",
     filterHealthLabel: "Filter by health",
     allHealthOption: "All Health Statuses",
-    noTreesMatchFilters: "No trees match your current filters.",
+    noTreesMatchFilters: "No trees match your current filters in this section.",
     noTreesYet: "You haven't added any trees yet.",
     addFirstTreeButton: "Add Your First Tree",
+    adminTreesSectionTitle: "Trees Added by Administrators",
+    userTreesSectionTitle: "Trees Added by Users",
+    noTreesInThisSection: "No trees found in this section for the current filters.",
+    noTreesAtAllAdmin: "No trees have been added to the system yet.",
   },
   fr: {
     loadingGrove: "Chargement de votre bosquet...",
@@ -43,24 +47,30 @@ const translations = {
     loginButton: "Connexion",
     yourTreesTitle: "Vos Arbres",
     yourTreesDescription: "Parcourez, recherchez et gérez les arbres que vous suivez.",
-    allTreesTitleAdmin: "Tous les Arbres (Vue Admin)",
-    allTreesDescriptionAdmin: "Parcourez, recherchez et gérez tous les arbres du système.",
+    allTreesTitleAdmin: "Aperçu de Tous les Arbres",
+    allTreesDescriptionAdmin: "Parcourez, recherchez et gérez tous les arbres du système, séparés par type de créateur.",
     addNewTreeButton: "Ajouter un Nouvel Arbre",
     searchPlaceholder: "Rechercher des arbres par nom, espèce ou lieu...",
     filterSpeciesLabel: "Filtrer par espèce",
     allSpeciesOption: "Toutes les Espèces",
     filterHealthLabel: "Filtrer par état de santé",
     allHealthOption: "Tous les États de Santé",
-    noTreesMatchFilters: "Aucun arbre ne correspond à vos filtres actuels.",
+    noTreesMatchFilters: "Aucun arbre ne correspond à vos filtres actuels dans cette section.",
     noTreesYet: "Vous n'avez pas encore ajouté d'arbres.",
     addFirstTreeButton: "Ajoutez Votre Premier Arbre",
+    adminTreesSectionTitle: "Arbres Ajoutés par les Administrateurs",
+    userTreesSectionTitle: "Arbres Ajoutés par les Utilisateurs",
+    noTreesInThisSection: "Aucun arbre trouvé dans cette section pour les filtres actuels.",
+    noTreesAtAllAdmin: "Aucun arbre n'a encore été ajouté au système.",
   }
 };
 
 export default function TreesListPage() {
   const { user, loading: authLoading, language } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
-  const [filteredTrees, setFilteredTrees] = useState<Tree[]>([]);
+  const [allFilteredTrees, setAllFilteredTrees] = useState<Tree[]>([]);
+  const [adminFilteredTrees, setAdminFilteredTrees] = useState<Tree[]>([]);
+  const [userFilteredTrees, setUserFilteredTrees] = useState<Tree[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterSpecies, setFilterSpecies] = useState<string>("all");
   const [filterHealth, setFilterHealth] = useState<string>("all");
@@ -76,14 +86,12 @@ export default function TreesListPage() {
 
   const baseTreeList = useMemo(() => {
     if (!user) return [];
-    if (user.isAdmin) {
-      return [...mockTrees]; // Admin sees all trees
-    }
-    return mockTrees.filter(tree => tree.userId === user.id); // Client sees their own trees
+    // Admin sees all trees for potential division, regular user sees only their own.
+    return user.isAdmin ? [...mockTrees] : mockTrees.filter(tree => tree.userId === user.id);
   }, [user]);
 
   useEffect(() => {
-    if (!authLoading) {
+    if (!authLoading && user) {
       let trees = baseTreeList;
 
       if (searchTerm) {
@@ -100,21 +108,34 @@ export default function TreesListPage() {
       if (filterHealth !== "all") {
         trees = trees.filter(tree => tree.healthStatus === filterHealth);
       }
-      setFilteredTrees(trees);
+      
+      setAllFilteredTrees(trees); // Store all filtered trees before division
+
+      if (user.isAdmin) {
+        const adminUserIds = new Set(initialMockAdminUsersData.filter(u => u.isAdmin).map(u => u.id));
+        setAdminFilteredTrees(trees.filter(tree => adminUserIds.has(tree.userId)));
+        setUserFilteredTrees(trees.filter(tree => !adminUserIds.has(tree.userId)));
+      } else {
+        // For non-admins, all filtered trees are their own user trees.
+        setUserFilteredTrees(trees); 
+        setAdminFilteredTrees([]); // Ensure admin list is empty for non-admins
+      }
       setIsLoading(false);
     }
-  }, [searchTerm, baseTreeList, authLoading, filterSpecies, filterHealth]);
+  }, [searchTerm, baseTreeList, authLoading, filterSpecies, filterHealth, user]);
   
   const uniqueSpecies = useMemo(() => {
-      return Array.from(new Set(baseTreeList.map(t => {
+      const sourceList = user?.isAdmin ? mockTrees : baseTreeList; // Admin filter based on ALL trees in system
+      return Array.from(new Set(sourceList.map(t => {
           const speciesInfo = mockSpecies.find(s => s.scientificName === t.species);
           return { value: t.species, label: speciesInfo ? `${speciesInfo.commonName} (${t.species})` : t.species };
       })));
-  }, [baseTreeList]);
+  }, [baseTreeList, user?.isAdmin]);
 
   const healthStatuses = useMemo(() => {
-      return Array.from(new Set(baseTreeList.filter(t => t.healthStatus).map(t => t.healthStatus!)));
-  }, [baseTreeList]);
+      const sourceList = user?.isAdmin ? mockTrees : baseTreeList; // Admin filter based on ALL trees in system
+      return Array.from(new Set(sourceList.filter(t => t.healthStatus).map(t => t.healthStatus!)));
+  }, [baseTreeList, user?.isAdmin]);
 
 
   if (authLoading || isLoading) {
@@ -129,6 +150,25 @@ export default function TreesListPage() {
       </div>
     );
   }
+
+  const renderTreeList = (trees: Tree[], sectionTitle: string, noTreesMsgKey: keyof typeof translations.en) => (
+    <section className="mt-8">
+      <h2 className="text-2xl font-semibold font-headline mb-4">{sectionTitle}</h2>
+      {trees.length > 0 ? (
+        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {trees.map(tree => (
+            <TreeCard key={tree.id} tree={tree} />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-6 bg-card rounded-lg shadow">
+          <p className="text-lg text-muted-foreground">
+            {t(noTreesMsgKey)}
+          </p>
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <div className="space-y-8">
@@ -189,27 +229,41 @@ export default function TreesListPage() {
         </div>
       </section>
 
-      {filteredTrees.length > 0 ? (
-        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredTrees.map(tree => (
-            <TreeCard key={tree.id} tree={tree} />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-10 bg-card rounded-lg shadow">
-          <p className="text-xl text-muted-foreground">
-            {searchTerm || filterSpecies !== "all" || filterHealth !== "all" ? t('noTreesMatchFilters') : 
-             (baseTreeList.length === 0 ? t('noTreesYet') : t('noTreesMatchFilters'))
-            }
-          </p>
-          {!searchTerm && filterSpecies === "all" && filterHealth === "all" && baseTreeList.length === 0 && (
-             <Button asChild className="mt-4 bg-primary hover:bg-primary/90 text-primary-foreground">
-                <Link href="/client/trees/add">{t('addFirstTreeButton')}</Link>
-             </Button>
+      {user.isAdmin ? (
+        <>
+          {mockTrees.length === 0 ? (
+             <div className="text-center py-10 bg-card rounded-lg shadow">
+                <p className="text-xl text-muted-foreground">{t('noTreesAtAllAdmin')}</p>
+             </div>
+          ) : (
+            <>
+            {renderTreeList(adminFilteredTrees, t('adminTreesSectionTitle'), 'noTreesInThisSection')}
+            {renderTreeList(userFilteredTrees, t('userTreesSectionTitle'), 'noTreesInThisSection')}
+            </>
           )}
-        </div>
+        </>
+      ) : (
+        allFilteredTrees.length > 0 ? (
+          <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {allFilteredTrees.map(tree => ( // For non-admins, allFilteredTrees IS userFilteredTrees
+              <TreeCard key={tree.id} tree={tree} />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-10 bg-card rounded-lg shadow">
+            <p className="text-xl text-muted-foreground">
+              {searchTerm || filterSpecies !== "all" || filterHealth !== "all" ? t('noTreesMatchFilters') : 
+               (baseTreeList.length === 0 ? t('noTreesYet') : t('noTreesMatchFilters'))
+              }
+            </p>
+            {!searchTerm && filterSpecies === "all" && filterHealth === "all" && baseTreeList.length === 0 && (
+               <Button asChild className="mt-4 bg-primary hover:bg-primary/90 text-primary-foreground">
+                  <Link href="/client/trees/add">{t('addFirstTreeButton')}</Link>
+               </Button>
+            )}
+          </div>
+        )
       )}
     </div>
   );
 }
-

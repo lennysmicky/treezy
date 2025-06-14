@@ -108,9 +108,9 @@ const translations = {
 };
 
 
-const getTreeById = async (id: string, userId: string): Promise<Tree | undefined> => {
+const getTreeById = async (id: string, userId?: string, isAdmin?: boolean): Promise<Tree | undefined> => {
   await new Promise(resolve => setTimeout(resolve, 300)); 
-  const tree = mockTrees.find(t => t.id === id && t.userId === userId);
+  const tree = mockTrees.find(t => t.id === id && (isAdmin || t.userId === userId));
   return tree ? { ...tree } : undefined; 
 };
 
@@ -137,13 +137,12 @@ export default function TreeDetailPage() {
     if (typeof entry === 'function') {
       return entry(param);
     }
-    // Fallback for non-function entries or if the key is not found in the current language
     if (entry === undefined && lang !== 'en') {
-      entry = translations.en[key]; // Fallback to English if key not in current language
+      entry = translations.en[key];
       if (typeof entry === 'function') return entry(param);
     }
     if (entry === undefined) {
-        return key.toString(); // Fallback to the key itself if not found in English either
+        return key.toString(); 
     }
     return entry;
   }, [language]);
@@ -151,7 +150,7 @@ export default function TreeDetailPage() {
   useEffect(() => {
     if (treeId && user) {
       setIsLoading(true);
-      getTreeById(treeId, user.id).then(fetchedTree => {
+      getTreeById(treeId, user.id, user.isAdmin).then(fetchedTree => {
         if (fetchedTree) {
           setTree(fetchedTree);
           const spInfo = getSpeciesByName(fetchedTree.species);
@@ -174,7 +173,7 @@ export default function TreeDetailPage() {
       const updatedNotesForState = [newNote, ...(tree.notes || [])].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setTree(prevTree => prevTree ? { ...prevTree, notes: updatedNotesForState } : null);
 
-      const treeIndex = mockTrees.findIndex(t => t.id === tree.id && t.userId === user.id);
+      const treeIndex = mockTrees.findIndex(t => t.id === tree.id && (user.isAdmin || t.userId === user.id));
       if (treeIndex !== -1) {
         const existingNotes = mockTrees[treeIndex].notes || [];
         mockTrees[treeIndex].notes = [newNote, ...existingNotes].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -384,12 +383,12 @@ export default function TreeDetailPage() {
             onAddNote={handleAddNote} 
             title={t('notesTitle')} 
             description={t('notesDescription')}
-            addNoteButtonText={t('addNoteSuccess')} // Example using a different key if needed, or keep consistent
-            cancelButtonText={t('cancelButton')} // This would need to be added to NotesSection props
-            saveNoteButtonText={t('saveButton')} // This would need to be added to NotesSection props
-            placeholderText={t('writeNotePlaceholder')} // This would need to be added to NotesSection props
-            noNotesYetText={t('noNotesYet')} // This would need to be added to NotesSection props
-            firstNotePrompt={t('firstNotePrompt')} // This would need to be added to NotesSection props
+            addNoteButtonText={t('addNoteButtonText', 'Add Note')} 
+            cancelButtonText={t('cancelButton', 'Cancel')} 
+            saveNoteButtonText={t('saveButton', 'Save Note')} 
+            placeholderText={t('writeNotePlaceholder', 'Write your observation here...')} 
+            noNotesYetText={t('noNotesYet', "No notes yet. Click 'Add Note' to start.")} 
+            firstNotePrompt={t('firstNotePrompt', 'Enter your first note above.')} 
             />
         </TabsContent>
 
@@ -400,4 +399,3 @@ export default function TreeDetailPage() {
     </div>
   );
 }
-
