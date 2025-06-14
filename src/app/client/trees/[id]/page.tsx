@@ -118,7 +118,13 @@ export default function TreeDetailPage() {
 
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
+    const translationSet = translations[lang] || translations.en;
+    const translationValue = translationSet[key];
+
+    if (typeof translationValue === 'function') {
+      return translationValue(param); 
+    }
+    return translationValue || key.toString();
   }, [language]);
 
   useEffect(() => {
