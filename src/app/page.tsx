@@ -94,7 +94,9 @@ export default function HomePage() {
                 src="/images.jfif" 
                 alt="Illustration of a vibrant green ecosystem or landscape" 
                 layout="fill" 
-                objectFit="cover"
+                objectFit="contain" 
+                data-ai-hint="forest canopy"
+                priority={true}
               />
                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
                 <Trees className="w-24 h-24 text-white/70" />
