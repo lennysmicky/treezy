@@ -8,12 +8,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus } from 'lucide-react';
+import { Send, User, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus, Check, ChevronsUpDown } from 'lucide-react';
 import { mockUserMessages, type UserMessage, initialMockAdminUsersData } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Command, CommandInput, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 
 const translations = {
@@ -28,8 +30,10 @@ const translations = {
     messageSentToast: "Reply sent successfully!",
     adminName: "Admin (You)",
     characterLimitError: "Message is too long. Max 1000 characters.",
-    composeMessageTo: "Compose message to...",
-    selectUserPlaceholder: "Select a user to message",
+    composeMessageTo: "Compose message to:",
+    selectUserPlaceholder: "Select a user...",
+    searchUserPlaceholder: "Search user...",
+    noUserFound: "No user found.",
     startConversationTooltip: "Start a new conversation",
   },
   fr: {
@@ -43,8 +47,10 @@ const translations = {
     messageSentToast: "Réponse envoyée avec succès !",
     adminName: "Admin (Vous)",
     characterLimitError: "Message trop long. Max 1000 caractères.",
-    composeMessageTo: "Composer un message à...",
-    selectUserPlaceholder: "Sélectionner un utilisateur",
+    composeMessageTo: "Composer un message à :",
+    selectUserPlaceholder: "Sélectionner un utilisateur...",
+    searchUserPlaceholder: "Rechercher un utilisateur...",
+    noUserFound: "Aucun utilisateur trouvé.",
     startConversationTooltip: "Démarrer une nouvelle conversation",
   }
 };
@@ -66,7 +72,9 @@ export default function AdminMessagesPage() {
   const [replyText, setReplyText] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [, forceRender] = useState(0); 
-  const [composeSelectValue, setComposeSelectValue] = useState<string>("");
+  
+  const [comboboxOpen, setComboboxOpen] = useState(false);
+  const [composeTargetUserId, setComposeTargetUserId] = useState<string>("");
 
 
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
@@ -82,8 +90,6 @@ export default function AdminMessagesPage() {
     const getThreads = () => {
       const groupedMessages: Record<string, UserMessage[]> = {};
       mockUserMessages.forEach(msg => {
-        // A threadId can be either the user's ID (if user initiated or admin initiated to user)
-        // or 'admin' (if admin initiated to a specific user, but that's less common here, usually it's user.id)
         const threadParticipantId = msg.senderId === 'admin' ? msg.receiverId : msg.senderId;
         if (!groupedMessages[threadParticipantId]) {
           groupedMessages[threadParticipantId] = [];
@@ -97,7 +103,7 @@ export default function AdminMessagesPage() {
         const unreadCount = messagesInThread.filter(m => m.receiverId === 'admin' && !m.isReadByReceiver).length;
         
         return {
-          threadId, // This is the user's ID
+          threadId, 
           userName: userForThread?.name || userForThread?.email || threadId,
           userAvatar: userForThread?.avatarUrl,
           lastMessageTimestamp: lastMessage.timestamp,
@@ -107,7 +113,7 @@ export default function AdminMessagesPage() {
       setThreads(threadInfos);
     };
     getThreads();
-    const interval = setInterval(getThreads, 2000); // Refresh threads list based on messages
+    const interval = setInterval(getThreads, 2000); 
     return () => clearInterval(interval);
   }, []);
 
@@ -140,18 +146,8 @@ export default function AdminMessagesPage() {
 
   const handleSelectThread = (threadId: string) => {
     setSelectedThreadId(threadId);
+    setComposeTargetUserId(threadId); // Sync combobox display if selecting an existing thread
   };
-
-  const handleStartNewConversation = (userId: string | null) => {
-    if (userId) {
-      setSelectedThreadId(userId);
-      // Check if this user already has a thread, if not, the list won't show them yet,
-      // but the right panel will be ready for the first message.
-      // The thread list will update once the first message is sent.
-    }
-    setComposeSelectValue(""); // Reset select after choosing
-  };
-
 
   const handleSendReply = () => {
     if (!adminUser || !selectedThreadId || !replyText.trim()) return;
@@ -161,7 +157,6 @@ export default function AdminMessagesPage() {
       return;
     }
     
-    // Find the recipient user from mock data to ensure their details are up-to-date.
     const recipientUser = initialMockAdminUsersData.find(u => u.id === selectedThreadId);
     if (!recipientUser) {
         console.error("Recipient user not found for ID:", selectedThreadId);
@@ -169,13 +164,12 @@ export default function AdminMessagesPage() {
         return;
     }
 
-
     const newReply: UserMessage = {
       id: Date.now().toString(),
-      threadId: selectedThreadId, // threadId is the ID of the user admin is talking to
+      threadId: selectedThreadId, 
       senderId: 'admin', 
       senderName: adminUser.name || t('adminName'),
-      receiverId: selectedThreadId, // receiverId is the ID of the user
+      receiverId: selectedThreadId, 
       content: replyText.trim(),
       timestamp: new Date().toISOString(),
       isReadByReceiver: false, 
@@ -185,12 +179,15 @@ export default function AdminMessagesPage() {
     setCurrentMessages(prev => [...prev, newReply].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
     setReplyText('');
     toast({ title: t('messageSentToast') });
-    forceRender(c => c + 1); // Force re-render to update thread list via useEffect
+    forceRender(c => c + 1); 
   };
   
   const currentThreadInfo = threads.find(t => t.threadId === selectedThreadId);
   const recipientUserDetails = initialMockAdminUsersData.find(u => u.id === selectedThreadId);
-  const conversationTitle = currentThreadInfo?.userName || recipientUserDetails?.name || (selectedThreadId ? `User: ${selectedThreadId}`: 'Conversation');
+  let conversationTitle = t('selectConversationPrompt');
+  if (selectedThreadId) {
+      conversationTitle = currentThreadInfo?.userName || recipientUserDetails?.name || (selectedThreadId ? `User: ${selectedThreadId}`: 'Conversation');
+  }
 
 
   return (
@@ -214,21 +211,59 @@ export default function AdminMessagesPage() {
             <div className="flex justify-between items-center">
                 <CardTitle className="font-headline text-xl flex items-center gap-2"><Users size={20}/> {t('conversationsTitle')}</CardTitle>
             </div>
-             <div className="mt-2">
-                <Select value={composeSelectValue} onValueChange={(value) => handleStartNewConversation(value)}>
-                    <SelectTrigger className="w-full h-9 text-xs">
-                        <MessageSquarePlus size={14} className="mr-2 text-muted-foreground"/>
-                        <SelectValue placeholder={t('selectUserPlaceholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {initialMockAdminUsersData.filter(u => u.id !== 'admin').map(user => (
-                            <SelectItem key={user.id} value={user.id} className="text-xs">
+             <div className="mt-2 space-y-1">
+                <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={comboboxOpen}
+                      className="w-full justify-between h-9 text-xs"
+                    >
+                      <MessageSquarePlus size={14} className="mr-2 text-muted-foreground"/>
+                      {composeTargetUserId
+                        ? initialMockAdminUsersData.find(user => user.id === composeTargetUserId)?.name || 
+                          initialMockAdminUsersData.find(user => user.id === composeTargetUserId)?.email
+                        : t('selectUserPlaceholder')}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[250px] p-0">
+                    <Command>
+                      <CommandInput placeholder={t('searchUserPlaceholder')} />
+                      <CommandList>
+                        <CommandEmpty>{t('noUserFound')}</CommandEmpty>
+                        <CommandGroup>
+                          {initialMockAdminUsersData
+                            .filter(u => u.id !== 'admin')
+                            .map((user) => (
+                              <CommandItem
+                                key={user.id}
+                                value={user.id}
+                                onSelect={(currentId) => {
+                                  const newTargetId = currentId === composeTargetUserId ? "" : currentId;
+                                  setComposeTargetUserId(newTargetId);
+                                  if (newTargetId) {
+                                      setSelectedThreadId(newTargetId);
+                                  }
+                                  setComboboxOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    composeTargetUserId === user.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
                                 {user.name || user.email}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                 <p className="text-xs text-muted-foreground mt-1">{t('composeMessageTo')}</p>
+                              </CommandItem>
+                            ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <p className="text-xs text-muted-foreground">{t('composeMessageTo')}</p>
             </div>
           </CardHeader>
           <CardContent className="p-0 flex-grow overflow-hidden">
@@ -355,3 +390,4 @@ export default function AdminMessagesPage() {
     </div>
   );
 }
+
