@@ -93,7 +93,21 @@ export default function EditTreePage() {
 
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
-    return translations[lang]?.[key] || translations.en[key];
+    // Ensure we have a valid language source, defaulting to 'en'
+    const currentLanguageTranslations = translations[lang] || translations.en;
+    // Get the specific translation entry
+    let entry = currentLanguageTranslations[key];
+
+    // If the key is not in the current language, try falling back to English explicitly
+    if (entry === undefined && lang !== 'en') {
+      entry = translations.en[key];
+    }
+
+    if (typeof entry === 'function') {
+      return entry(param); // Call the function with the parameter
+    }
+    // If not a function, or if entry is undefined after fallbacks, return it or the key
+    return entry || key.toString();
   }, [language]);
 
   useEffect(() => {
@@ -172,5 +186,3 @@ export default function EditTreePage() {
     </div>
   );
 }
-
-    
