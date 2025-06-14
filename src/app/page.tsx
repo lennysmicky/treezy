@@ -3,10 +3,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-// import MapComponent from '@/components/common/MapComponent'; // No longer used here
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, Leaf, UploadCloud, BrainCircuit, Trees } from 'lucide-react'; // Added Trees icon
+import { CheckCircle, Leaf, UploadCloud, BrainCircuit } from 'lucide-react'; 
 import { useAuth } from '@/hooks/useAuth'; 
 import { useCallback } from 'react';
 
@@ -16,8 +15,8 @@ const translations = {
     welcomeSubtitle: "Your personal digital companion for tracking, understanding, and nurturing the trees around you.",
     signUp: "Sign Up",
     login: "Login",
-    visualizeEcosystemTitle: "Visualize Your Green Ecosystem", // Changed title
-    visualizeEcosystemDescription: "Understand the spread and diversity of your arboreal collection with rich visual tools and data.", // Changed description
+    visualizeEcosystemTitle: "Visualize Your Green Ecosystem",
+    visualizeEcosystemDescription: "Understand the spread and diversity of your arboreal collection with rich visual tools and data.",
     featureRecordsTitle: "Detailed Tree Records",
     featureRecordsDesc: "Log species, age, health status, and location for every tree you care about.",
     featureUploadsTitle: "Image Uploads & Notes",
@@ -35,8 +34,8 @@ const translations = {
     welcomeSubtitle: "Votre compagnon numérique personnel pour suivre, comprendre et entretenir les arbres qui vous entourent.",
     signUp: "Inscription",
     login: "Connexion",
-    visualizeEcosystemTitle: "Visualisez Votre Écosystème Vert", // Changed title
-    visualizeEcosystemDescription: "Comprenez la répartition et la diversité de votre collection arboricole grâce à des outils visuels et des données riches.", // Changed description
+    visualizeEcosystemTitle: "Visualisez Votre Écosystème Vert",
+    visualizeEcosystemDescription: "Comprenez la répartition et la diversité de votre collection arboricole grâce à des outils visuels et des données riches.",
     featureRecordsTitle: "Dossiers Détaillés des Arbres",
     featureRecordsDesc: "Enregistrez l'espèce, la date de plantation, l'état de santé et l'emplacement de chaque arbre qui vous est cher.",
     featureUploadsTitle: "Téléchargements d'Images & Notes",
@@ -91,7 +90,7 @@ export default function HomePage() {
           <CardContent className="flex justify-center items-center p-4">
             <div className="relative w-full max-w-3xl aspect-[16/9] rounded-lg overflow-hidden">
               <Image 
-                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSTJ48wfyCrgAckVJ59QRgcxqXTN6E2lRR0I6z7v2TUFYvvPRY30s6YI2yYdCxXFaZbDg4&usqp=CAU" 
+                src="https://placehold.co/1200x675.png" 
                 alt="Illustration of a vibrant green ecosystem or landscape" 
                 layout="fill" 
                 objectFit="cover"
