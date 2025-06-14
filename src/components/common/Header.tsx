@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Home, Leaf, BarChart3, UserCircle, LogIn, LogOut, ShieldCheck, ClipboardList, Menu, Languages, MessageSquare } from 'lucide-react'; // Added MessageSquare
 import { usePathname } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Sheet, SheetTrigger, SheetContent, SheetClose } from '@/components/ui/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetClose, SheetTitle } from '@/components/ui/sheet'; // Added SheetTitle
 import { useIsMobile } from '@/hooks/use-mobile';
 import React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -235,6 +235,7 @@ const Header: FC = () => {
             </Button>
           </SheetTrigger>
           <SheetContent side="right" className="w-[280px] p-4 pt-10 bg-card text-card-foreground flex flex-col">
+            <SheetTitle className="sr-only">{t('openMenu')}</SheetTitle>
              <div className="mb-6 px-2">
                 <Logo />
             </div>
