@@ -8,11 +8,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Send, User, Shield, ArrowLeft, Inbox, Users } from 'lucide-react';
+import { Send, User, Shield, ArrowLeft, Inbox, Users, MessageSquarePlus } from 'lucide-react';
 import { mockUserMessages, type UserMessage, initialMockAdminUsersData } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 const translations = {
   en: {
@@ -26,6 +28,9 @@ const translations = {
     messageSentToast: "Reply sent successfully!",
     adminName: "Admin (You)",
     characterLimitError: "Message is too long. Max 1000 characters.",
+    composeMessageTo: "Compose message to...",
+    selectUserPlaceholder: "Select a user to message",
+    startConversationTooltip: "Start a new conversation",
   },
   fr: {
     pageTitle: "Gérer les Messages Utilisateurs",
@@ -38,6 +43,9 @@ const translations = {
     messageSentToast: "Réponse envoyée avec succès !",
     adminName: "Admin (Vous)",
     characterLimitError: "Message trop long. Max 1000 caractères.",
+    composeMessageTo: "Composer un message à...",
+    selectUserPlaceholder: "Sélectionner un utilisateur",
+    startConversationTooltip: "Démarrer une nouvelle conversation",
   }
 };
 
@@ -58,6 +66,8 @@ export default function AdminMessagesPage() {
   const [replyText, setReplyText] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [, forceRender] = useState(0); 
+  const [composeSelectValue, setComposeSelectValue] = useState<string>("");
+
 
   const t = useCallback((key: keyof typeof translations.en, param?: any) => {
     const lang = language as 'en' | 'fr';
@@ -72,11 +82,13 @@ export default function AdminMessagesPage() {
     const getThreads = () => {
       const groupedMessages: Record<string, UserMessage[]> = {};
       mockUserMessages.forEach(msg => {
-        const threadId = msg.threadId; 
-        if (!groupedMessages[threadId]) {
-          groupedMessages[threadId] = [];
+        // A threadId can be either the user's ID (if user initiated or admin initiated to user)
+        // or 'admin' (if admin initiated to a specific user, but that's less common here, usually it's user.id)
+        const threadParticipantId = msg.senderId === 'admin' ? msg.receiverId : msg.senderId;
+        if (!groupedMessages[threadParticipantId]) {
+          groupedMessages[threadParticipantId] = [];
         }
-        groupedMessages[threadId].push(msg);
+        groupedMessages[threadParticipantId].push(msg);
       });
 
       const threadInfos: ThreadInfo[] = Object.entries(groupedMessages).map(([threadId, messagesInThread]) => {
@@ -85,7 +97,7 @@ export default function AdminMessagesPage() {
         const unreadCount = messagesInThread.filter(m => m.receiverId === 'admin' && !m.isReadByReceiver).length;
         
         return {
-          threadId,
+          threadId, // This is the user's ID
           userName: userForThread?.name || userForThread?.email || threadId,
           userAvatar: userForThread?.avatarUrl,
           lastMessageTimestamp: lastMessage.timestamp,
@@ -95,20 +107,20 @@ export default function AdminMessagesPage() {
       setThreads(threadInfos);
     };
     getThreads();
-    const interval = setInterval(getThreads, 2000);
+    const interval = setInterval(getThreads, 2000); // Refresh threads list based on messages
     return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
     if (selectedThreadId) {
       const messagesForSelectedThread = mockUserMessages
-        .filter(msg => msg.threadId === selectedThreadId)
+        .filter(msg => (msg.senderId === selectedThreadId && msg.receiverId === 'admin') || (msg.senderId === 'admin' && msg.receiverId === selectedThreadId))
         .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
       setCurrentMessages(messagesForSelectedThread);
 
       let changed = false;
       mockUserMessages.forEach(msg => {
-        if (msg.threadId === selectedThreadId && msg.receiverId === 'admin' && !msg.isReadByReceiver) {
+        if (((msg.senderId === selectedThreadId && msg.receiverId === 'admin') || (msg.senderId === 'admin' && msg.receiverId === selectedThreadId)) && msg.receiverId === 'admin' && !msg.isReadByReceiver) {
           msg.isReadByReceiver = true;
           changed = true;
         }
@@ -130,6 +142,17 @@ export default function AdminMessagesPage() {
     setSelectedThreadId(threadId);
   };
 
+  const handleStartNewConversation = (userId: string | null) => {
+    if (userId) {
+      setSelectedThreadId(userId);
+      // Check if this user already has a thread, if not, the list won't show them yet,
+      // but the right panel will be ready for the first message.
+      // The thread list will update once the first message is sent.
+    }
+    setComposeSelectValue(""); // Reset select after choosing
+  };
+
+
   const handleSendReply = () => {
     if (!adminUser || !selectedThreadId || !replyText.trim()) return;
 
@@ -137,13 +160,22 @@ export default function AdminMessagesPage() {
       toast({ title: t('characterLimitError'), variant: 'destructive' });
       return;
     }
+    
+    // Find the recipient user from mock data to ensure their details are up-to-date.
+    const recipientUser = initialMockAdminUsersData.find(u => u.id === selectedThreadId);
+    if (!recipientUser) {
+        console.error("Recipient user not found for ID:", selectedThreadId);
+        toast({ title: "Error: Recipient not found", variant: "destructive"});
+        return;
+    }
+
 
     const newReply: UserMessage = {
       id: Date.now().toString(),
-      threadId: selectedThreadId,
+      threadId: selectedThreadId, // threadId is the ID of the user admin is talking to
       senderId: 'admin', 
       senderName: adminUser.name || t('adminName'),
-      receiverId: selectedThreadId, 
+      receiverId: selectedThreadId, // receiverId is the ID of the user
       content: replyText.trim(),
       timestamp: new Date().toISOString(),
       isReadByReceiver: false, 
@@ -153,8 +185,13 @@ export default function AdminMessagesPage() {
     setCurrentMessages(prev => [...prev, newReply].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
     setReplyText('');
     toast({ title: t('messageSentToast') });
-    forceRender(c => c + 1); 
+    forceRender(c => c + 1); // Force re-render to update thread list via useEffect
   };
+  
+  const currentThreadInfo = threads.find(t => t.threadId === selectedThreadId);
+  const recipientUserDetails = initialMockAdminUsersData.find(u => u.id === selectedThreadId);
+  const conversationTitle = currentThreadInfo?.userName || recipientUserDetails?.name || (selectedThreadId ? `User: ${selectedThreadId}`: 'Conversation');
+
 
   return (
     <div className="space-y-6">
@@ -174,7 +211,25 @@ export default function AdminMessagesPage() {
       <div className="grid md:grid-cols-[300px_1fr] gap-6 h-[calc(100vh-200px)]">
         <Card className="shadow-md flex flex-col">
           <CardHeader className="pb-3 border-b">
-            <CardTitle className="font-headline text-xl flex items-center gap-2"><Users size={20}/> {t('conversationsTitle')}</CardTitle>
+            <div className="flex justify-between items-center">
+                <CardTitle className="font-headline text-xl flex items-center gap-2"><Users size={20}/> {t('conversationsTitle')}</CardTitle>
+            </div>
+             <div className="mt-2">
+                <Select value={composeSelectValue} onValueChange={(value) => handleStartNewConversation(value)}>
+                    <SelectTrigger className="w-full h-9 text-xs">
+                        <MessageSquarePlus size={14} className="mr-2 text-muted-foreground"/>
+                        <SelectValue placeholder={t('selectUserPlaceholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {initialMockAdminUsersData.filter(u => u.id !== 'admin').map(user => (
+                            <SelectItem key={user.id} value={user.id} className="text-xs">
+                                {user.name || user.email}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                 <p className="text-xs text-muted-foreground mt-1">{t('composeMessageTo')}</p>
+            </div>
           </CardHeader>
           <CardContent className="p-0 flex-grow overflow-hidden">
             <ScrollArea className="h-full">
@@ -212,19 +267,23 @@ export default function AdminMessagesPage() {
           {selectedThreadId ? (
             <>
               <CardHeader className="border-b">
-                <CardTitle className="font-headline text-xl">
-                  {threads.find(t => t.threadId === selectedThreadId)?.userName || 'Conversation'}
+                <CardTitle className="font-headline text-xl flex items-center gap-2">
+                    <Avatar className="h-7 w-7">
+                        <AvatarImage src={recipientUserDetails?.avatarUrl} alt={conversationTitle}/>
+                        <AvatarFallback>{conversationTitle.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    {conversationTitle}
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex-grow p-0 overflow-hidden">
                 <ScrollArea className="h-[calc(100%-70px)] p-4" ref={scrollAreaRef}>
                   {currentMessages.map(msg => {
                      const isFromAdmin = msg.senderId === 'admin';
-                     const sender = isFromAdmin ? 
-                                    (adminUser ? (adminUser.name || adminUser.email) : t('adminName')) : 
-                                    msg.senderName;
-                     const senderInitial = sender?.charAt(0).toUpperCase() || '?';
-                     const avatarUrl = isFromAdmin ? adminUser?.avatarUrl : threads.find(t => t.threadId === msg.senderId)?.userAvatar;
+                     const senderName = isFromAdmin ? 
+                                    (adminUser ? (adminUser.name || adminUser.email || t('adminName')) : t('adminName')) : 
+                                    (initialMockAdminUsersData.find(u => u.id === msg.senderId)?.name || msg.senderName);
+                     const senderInitial = senderName?.charAt(0).toUpperCase() || '?';
+                     const avatarUrl = isFromAdmin ? adminUser?.avatarUrl : initialMockAdminUsersData.find(u => u.id === msg.senderId)?.avatarUrl;
 
                     return (
                       <div
@@ -244,7 +303,7 @@ export default function AdminMessagesPage() {
                               : 'bg-card text-card-foreground border rounded-bl-none'
                           }`}
                         >
-                          <p className="font-semibold text-xs mb-0.5">{sender}</p>
+                          <p className="font-semibold text-xs mb-0.5">{senderName}</p>
                           <p className="whitespace-pre-wrap">{msg.content}</p>
                           <p className="text-xs mt-1 opacity-70 text-right">
                             {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -287,7 +346,7 @@ export default function AdminMessagesPage() {
             </>
           ) : (
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground p-6 text-center">
-              <Inbox size={48} className="mb-4" />
+              <MessageSquarePlus size={48} className="mb-4 text-primary" />
               <p>{t('selectConversationPrompt')}</p>
             </div>
           )}
