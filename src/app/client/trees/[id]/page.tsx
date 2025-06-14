@@ -57,6 +57,10 @@ const translations = {
     monthsSuffix: "month(s)",
     lessThanAMonth: "Less than a month",
     ageUnknown: "Unknown",
+    wateringCareTip: "Watering:",
+    sunlightCareTip: "Sunlight:",
+    soilCareTip: "Soil:",
+    pruningCareTip: "Pruning:",
   },
   fr: {
     loadingDetails: "Chargement des détails de l'arbre...",
@@ -96,6 +100,10 @@ const translations = {
     monthsSuffix: "mois",
     lessThanAMonth: "Moins d'un mois",
     ageUnknown: "Inconnu",
+    wateringCareTip: "Arrosage :",
+    sunlightCareTip: "Ensoleillement :",
+    soilCareTip: "Sol :",
+    pruningCareTip: "Taille :",
   }
 };
 
@@ -125,9 +133,19 @@ export default function TreeDetailPage() {
     const lang = language as 'en' | 'fr';
     const translationSet = translations[lang] || translations.en;
     let entry = translationSet[key];
-    if (entry === undefined && lang !== 'en') { entry = translations.en[key]; }
-    if (typeof entry === 'function') { return entry(param); }
-    return entry || key.toString();
+    
+    if (typeof entry === 'function') {
+      return entry(param);
+    }
+    // Fallback for non-function entries or if the key is not found in the current language
+    if (entry === undefined && lang !== 'en') {
+      entry = translations.en[key]; // Fallback to English if key not in current language
+      if (typeof entry === 'function') return entry(param);
+    }
+    if (entry === undefined) {
+        return key.toString(); // Fallback to the key itself if not found in English either
+    }
+    return entry;
   }, [language]);
 
   useEffect(() => {
@@ -168,12 +186,12 @@ export default function TreeDetailPage() {
     }
   };
 
-  const calculateAge = useCallback((plantedDateString: string): string => {
+  const calculateAge = useCallback((plantedDateString?: string): string => {
     if (!plantedDateString) return t('ageUnknown');
     const plantedDate = new Date(plantedDateString);
     const today = new Date();
     
-    if (isNaN(plantedDate.getTime())) return t('ageUnknown'); // Invalid date
+    if (isNaN(plantedDate.getTime())) return t('ageUnknown'); 
 
     let ageYears = today.getFullYear() - plantedDate.getFullYear();
     const monthDiff = today.getMonth() - plantedDate.getMonth();
@@ -182,7 +200,7 @@ export default function TreeDetailPage() {
       ageYears--;
     }
 
-    if (ageYears < 0) return t('lessThanAMonth'); // Planted in the future or very recently
+    if (ageYears < 0) return t('lessThanAMonth'); 
 
     if (ageYears === 0) {
       let ageMonths = (today.getFullYear() - plantedDate.getFullYear()) * 12;
@@ -191,7 +209,7 @@ export default function TreeDetailPage() {
       if (today.getDate() < plantedDate.getDate()) {
           ageMonths--;
       }
-      if (ageMonths < 0) ageMonths = 0; // Ensure months are not negative
+      if (ageMonths < 0) ageMonths = 0; 
       return ageMonths <= 0 ? t('lessThanAMonth') : `${ageMonths} ${t('monthsSuffix')}`;
     }
     return `${ageYears} ${t('yearsSuffix')}`;
@@ -290,9 +308,10 @@ export default function TreeDetailPage() {
                         <CardTitle className="font-headline">{t('careTipsTitle', speciesInfo.commonName)}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2 text-sm">
-                        {Object.entries(speciesInfo.careTips).map(([key, value]) => value && (
-                            <p key={key}><strong>{key.charAt(0).toUpperCase() + key.slice(1)}:</strong> {value}</p>
-                        ))}
+                        {speciesInfo.careTips.watering && <p><strong>{t('wateringCareTip')}</strong> {speciesInfo.careTips.watering}</p>}
+                        {speciesInfo.careTips.sunlight && <p><strong>{t('sunlightCareTip')}</strong> {speciesInfo.careTips.sunlight}</p>}
+                        {speciesInfo.careTips.soil && <p><strong>{t('soilCareTip')}</strong> {speciesInfo.careTips.soil}</p>}
+                        {speciesInfo.careTips.pruning && <p><strong>{t('pruningCareTip')}</strong> {speciesInfo.careTips.pruning}</p>}
                     </CardContent>
                  </Card>
               )}
@@ -365,6 +384,12 @@ export default function TreeDetailPage() {
             onAddNote={handleAddNote} 
             title={t('notesTitle')} 
             description={t('notesDescription')}
+            addNoteButtonText={t('addNoteSuccess')} // Example using a different key if needed, or keep consistent
+            cancelButtonText={t('cancelButton')} // This would need to be added to NotesSection props
+            saveNoteButtonText={t('saveButton')} // This would need to be added to NotesSection props
+            placeholderText={t('writeNotePlaceholder')} // This would need to be added to NotesSection props
+            noNotesYetText={t('noNotesYet')} // This would need to be added to NotesSection props
+            firstNotePrompt={t('firstNotePrompt')} // This would need to be added to NotesSection props
             />
         </TabsContent>
 
@@ -375,3 +400,4 @@ export default function TreeDetailPage() {
     </div>
   );
 }
+
